@@ -1,4 +1,4 @@
-# Kotatsu Boox
+<h1 align="center"><img src=".github/assets/banner.svg" alt="Kotatsu Boox" width="640"></h1>
 
 A fork of [Kotatsu-Redo](https://github.com/Kotatsu-Redo/Kotatsu-Redo), a free and open-source manga reader for Android,
 set up for black and white e-ink readers with page buttons. It is made for the Onyx Boox Go 7 and installs next to the
