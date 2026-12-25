@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.os.NetworkState
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.list.lifecycle.RecyclerViewLifecycleDispatcher
 import org.koitharu.kotatsu.core.util.ext.firstVisibleItemPosition
 import org.koitharu.kotatsu.core.util.ext.isLowRamDevice
@@ -34,6 +35,7 @@ import org.koitharu.kotatsu.reader.ui.pager.BaseReaderAdapter
 import org.koitharu.kotatsu.reader.ui.pager.BaseReaderFragment
 import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
 import javax.inject.Inject
+import kotlin.math.absoluteValue
 
 @AndroidEntryPoint
 class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>(),
@@ -45,6 +47,9 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 
 	@Inject
 	lateinit var pageLoader: PageLoader
+
+	@Inject
+	lateinit var settings: AppSettings
 
 	private val scrollInterpolator = DecelerateInterpolator()
 
@@ -82,6 +87,9 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 				)
 			}
 			setOnPullGestureListener(this@WebtoonReaderFragment)
+			screenTurner = WebtoonScreenTurner(this) { canTurnScreens(binding) }.also {
+				addItemDecoration(it)
+			}
 			val paceTracker = (activity as? ReadingPaceHost)?.paceTracker
 			paceListener = WebtoonRecyclerView.OnPaceScrollListener { dy, width, height ->
 				val tracker = paceTracker ?: return@OnPaceScrollListener
@@ -136,6 +144,7 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 	override fun onDestroyView() {
 		viewBinding?.let {
 			it.recyclerView.paceListener = null
+			it.recyclerView.screenTurner = null
 			it.frame.onScalingChanged = null
 		}
 		(activity as? ReadingPaceHost)?.paceTracker?.setScaling(false)
@@ -225,12 +234,23 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 		viewBinding?.frame?.onZoomOut()
 	}
 
+	/** An animation shows where the strip goes, so it needs no gaps. Zoomed in, only a part of the screen can be seen. */
+	private fun canTurnScreens(binding: FragmentReaderWebtoonBinding) =
+		settings.isWebtoonCutAtGaps && !isAnimationEnabled() && binding.frame.zoom <= 1f
+
 	override fun switchPageBy(delta: Int) {
+		val turner = requireViewBinding().recyclerView.screenTurner
+		if (turner != null && delta.absoluteValue == 1 && canTurnScreens(requireViewBinding())) {
+			turner.turn(isForward = delta > 0)
+			return
+		}
+		// Zoomed in, only a part of the height is on the screen, and the rest would be skipped
+		val zoom = requireViewBinding().frame.zoom.let { if (it > 1f) it else 1f }
 		with(requireViewBinding().recyclerView) {
 			if (isAnimationEnabled()) {
-				smoothScrollBy(0, (height * 0.9).toInt() * delta, scrollInterpolator)
+				smoothScrollBy(0, (height * 0.9 / zoom).toInt() * delta, scrollInterpolator)
 			} else {
-				nestedScrollBy(0, (height * 0.9).toInt() * delta)
+				nestedScrollBy(0, (height * 0.9 / zoom).toInt() * delta)
 			}
 		}
 	}

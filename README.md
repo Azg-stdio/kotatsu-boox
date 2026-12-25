@@ -15,6 +15,10 @@ to them.
 - Buttons and dialogs that stay readable with the app optimisation of Boox on, which paints wide buttons black
 - No animations
 - Page buttons turn pages in the reader and move a whole screen in lists, menus and sheets
+- Manhwa and other long strips turn like pages: each screen ends at a gap between two panels, so speech bubbles are not
+  cut. When a panel is taller than the screen, a mark at both sides shows where the last screen ended
+- Long strips are zoomed out by 30%, to about the width of a phone, so that more whole panels fit. Change it in the reader
+  settings
 - Contrast presets for pages, and cropped margins (for pages, not for webtoons)
 - The optional flash that clears ghosting waits until the page has settled
 - Three tabs: history, favourites and sources

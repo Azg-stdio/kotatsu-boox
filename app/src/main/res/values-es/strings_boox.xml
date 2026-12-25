@@ -19,8 +19,10 @@
 	<string name="eink_contrast_crisp">Nítido</string>
 	<string name="eink_contrast_strong">Fuerte, para escaneos desvaídos</string>
 	<string name="eink_contrast_bright">Claro, para páginas oscuras</string>
+	<string name="webtoon_cut_at_gaps">No cortar las viñetas de los webtoons</string>
+	<string name="webtoon_cut_at_gaps_summary">Al pasar de pantalla se detiene en un espacio entre viñetas, para no cortar los globos de texto. Si no hay ninguno, una marca a los lados indica dónde terminaba la pantalla anterior.</string>
 	<string name="eink_defaults">Restaurar los ajustes de tinta electrónica</string>
-	<string name="eink_defaults_summary">El tema, el contraste, los márgenes, el paso de página y la pantalla principal vuelven a estar como al instalar la aplicación</string>
+	<string name="eink_defaults_summary">El tema, el contraste, los márgenes, el zoom de los webtoons, el paso de página y la pantalla principal vuelven a estar como al instalar la aplicación</string>
 	<string name="eink_defaults_applied">Ajustes de tinta electrónica restaurados</string>
 
 	<!-- The Finder: looks for something to read by what it is about -->

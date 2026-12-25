@@ -187,6 +187,8 @@ class WebtoonHolder(
 			recyclerView != null -> recyclerView.onPageReady(itemView as WebtoonFrameLayout)
 			else -> binding.ssiv.scrollTo(binding.ssiv.getScroll())
 		}
+		// Posted to come after the page has been put in its place, which is posted as well
+		recyclerView?.post { recyclerView.screenTurner?.onPageReady() }
 	}
 
 	fun getScrollY() = binding.ssiv.getScroll()

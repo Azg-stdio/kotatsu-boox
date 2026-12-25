@@ -53,6 +53,7 @@ adapter delegates. Compose is used on a few of them only. Below, paths are under
 | `finder` | Finds titles by genre, romance, status and so on in the MangaBaka catalogue, then a source to read each in |
 | `discover` | The Explore screen: charts and rows built from several sources. `DiscoverRanking` is pure and well tested |
 | `emptymanga` | Finds out once whether a title has chapters, and hides those with none |
+| `reader` | Reads pages and strips. `WebtoonScreenTurner` turns a strip at the gaps between panels, found by `StripScreen` |
 | `remotelist` | The list of titles of one source |
 | `scrobbling` | Trackers: AniList, MyAnimeList, MangaBaka, Kitsu and others |
 | `sourcescore` | Upstream's community server, and how reliable each source is (`SourceRanker`) |

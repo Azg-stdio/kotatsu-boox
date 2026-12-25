@@ -21,8 +21,10 @@
 	<string name="eink_contrast_crisp">Crisp</string>
 	<string name="eink_contrast_strong">Strong, for faded scans</string>
 	<string name="eink_contrast_bright">Bright, for dark pages</string>
+	<string name="webtoon_cut_at_gaps">Keep webtoon panels whole</string>
+	<string name="webtoon_cut_at_gaps_summary">Turning a screen stops at a gap between panels, so speech bubbles are not cut. If there is no gap, a mark at both sides shows where the last screen ended.</string>
 	<string name="eink_defaults">Restore the e-ink settings</string>
-	<string name="eink_defaults_summary">Theme, contrast, margins, page turning and main screen go back to how this app came</string>
+	<string name="eink_defaults_summary">Theme, contrast, margins, webtoon zoom, page turning and main screen go back to how this app came</string>
 	<string name="eink_defaults_applied">E-ink settings restored</string>
 
 	<!-- The Finder: looks for something to read by what it is about -->

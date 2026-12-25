@@ -49,6 +49,10 @@ takes the page keys, and the volume keys too if those are set to turn pages, whi
 
 It only knows `RecyclerView`, `NestedScrollView` and `ScrollView`. A list made with Compose does not turn.
 
+The strip of a webtoon has its own: `WebtoonScreenTurner` ends each screen at a gap between two panels and covers what is
+after it, which comes next. `StripScreen` looks for that gap in a small copy of the screen. Both only work with animations
+off. A strip jumps and does not glide, as each step of the movement would leave a ghost.
+
 ## What the Boox does to an app
 
 These were found on a Go 7 and cannot be seen on a phone.

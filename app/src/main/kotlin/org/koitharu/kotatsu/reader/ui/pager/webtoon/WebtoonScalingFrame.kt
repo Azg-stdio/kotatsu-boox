@@ -72,7 +72,7 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 		get() = scale
 		set(value) {
 			if (value != scale) {
-				scaleChild(value, halfWidth, halfHeight)
+				scaleChild(alignSides(value), halfWidth, halfHeight)
 				onPostScale(invalidateLayout = true)
 			}
 		}
@@ -166,6 +166,14 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 		super.onSizeChanged(w, h, oldw, oldh)
 		halfWidth = w / 2f
 		halfHeight = h / 2f
+		if (scale < 1f) {
+			// Zoomed out before there was a size, or turned around: the strip has yet to be made as tall as the screen
+			post {
+				if (scale < 1f && scaleChild(alignSides(scale), halfWidth, halfHeight)) {
+					onPostScale(invalidateLayout = true)
+				}
+			}
+		}
 	}
 
 	override fun onZoomIn() {
@@ -174,6 +182,13 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 
 	override fun onZoomOut() {
 		smoothScaleTo(scale * 0.9f)
+	}
+
+	/** Zoomed out, a side in the middle of a pixel would be a thin line down the screen, even over what is covered. */
+	private fun alignSides(newScale: Float) = if (newScale < 1f && halfWidth > 0f) {
+		(halfWidth * newScale).roundToInt() / halfWidth
+	} else {
+		newScale
 	}
 
 	private fun invalidateTarget() {
@@ -274,6 +289,9 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 	}
 
 	override fun onScaleEnd(p0: ScaleGestureDetector) {
+		if (scale < 1f) {
+			scaleChild(alignSides(scale), halfWidth, halfHeight)
+		}
 		onScalingChanged?.invoke(false)
 		onPostScale(invalidateLayout = false)
 	}
@@ -289,7 +307,7 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 	}
 
 	private fun smoothScaleTo(target: Float) {
-		val newScale = target.coerceIn(MIN_SCALE, MAX_SCALE)
+		val newScale = alignSides(target.coerceIn(MIN_SCALE, MAX_SCALE))
 		animator?.cancel()
 		animator = ValueAnimator.ofFloat(scale, newScale).apply {
 			setDuration(context.getAnimationDuration(android.R.integer.config_shortAnimTime))

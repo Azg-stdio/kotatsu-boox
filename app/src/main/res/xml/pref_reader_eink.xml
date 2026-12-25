@@ -18,6 +18,13 @@
 		android:title="@string/eink_contrast" />
 
 	<SwitchPreferenceCompat
+		android:defaultValue="true"
+		android:icon="@drawable/ic_reader_vertical"
+		android:key="webtoon_cut_at_gaps"
+		android:summary="@string/webtoon_cut_at_gaps_summary"
+		android:title="@string/webtoon_cut_at_gaps" />
+
+	<SwitchPreferenceCompat
 		android:defaultValue="false"
 		android:icon="@drawable/ic_flash"
 		android:key="eink_flash"

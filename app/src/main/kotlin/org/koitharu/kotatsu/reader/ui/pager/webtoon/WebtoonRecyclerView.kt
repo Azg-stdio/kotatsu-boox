@@ -108,6 +108,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 		}
 		if (dy != 0) {
 			notifyScrollChanged(dy)
+			screenTurner?.onScrolled()
 			if (!isPaceReportingSuppressed) {
 				paceListener?.onPaceScroll(dy, width, height)
 			}
@@ -122,6 +123,8 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 	}
 
 	var paceListener: OnPaceScrollListener? = null
+
+	var screenTurner: WebtoonScreenTurner? = null
 
 	/** Set while the scaling frame moves the list to keep a zoomed view in place: that is not reading. */
 	var isPaceReportingSuppressed = false
