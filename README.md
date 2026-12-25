@@ -21,6 +21,23 @@ to them.
 
 **For finding something to read**
 
+The *Finder* looks for a story by what it is about, and then for a source to read it in. It opens from the search bar, from
+the menu of the sources and from the menu of a search:
+
+- **Filters** for genres and themes, wanted or left out, and for who it is written for, status, type, length, rating and
+  year. Nothing is left out until you say so
+- **Romance** that does not only tease: leave out the stories known for never getting anywhere, or keep only those known to
+  have a real couple. *Between adults* asks for main characters who are grown-ups
+- **Only what you can read**: each title is looked for in your sources, in your first language before the next, and is shown
+  with how many of its chapters are there. The answers are kept, so it is faster the second time
+- **Words in the search bar** work too, in English and Spanish: “finished isekai romance”, “aventura o fantasía sin harén”
+- **My tastes**, where you mark what you love, to have it come first, and what to leave out of every new search
+- **Saved searches**, to come back to
+
+What titles are about comes from [MangaBaka](https://mangabaka.org), which is sent the filters of a search and nothing about
+you or what you read. Your tastes and saved searches stay on the device, though what you leave out is one of the filters.
+The tags are made by readers, so now and then a title is missing or out of place.
+
 *Content filters* open from the sources, browse and search screens, and from Settings:
 
 - **Languages**, in order of preference. Search goes through the sources in your first language before the next. It starts
@@ -58,6 +75,8 @@ that off, build with `parsers_bundle_key=none` in `local.properties`.
 
 - [Kotatsu-Redo](https://github.com/Kotatsu-Redo/Kotatsu-Redo), which is nearly all of this app, and
   [kotatsu-parsers-redo](https://github.com/Kotatsu-Redo/kotatsu-parsers-redo) for the sources
+- [MangaBaka](https://mangabaka.org), the catalogue of the Finder, under
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 - [Futon](https://github.com/AppFuton/Futon) for the way the screen flash waits for a page to settle
 
 ## License

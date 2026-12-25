@@ -19,6 +19,7 @@ class SearchSuggestionAdapter(
 			.addDelegate(searchSuggestionFavouritesGroupAD(listener))
 			.addDelegate(searchSuggestionScopeAD(listener))
 			.addDelegate(searchSuggestionContentFilterAD(listener))
+			.addDelegate(searchSuggestionFinderAD(listener))
 			.addDelegate(searchSuggestionTagsAD(listener))
 			.addDelegate(searchSuggestionMangaListAD(listener))
 			.addDelegate(searchSuggestionQueryHintAD(listener))

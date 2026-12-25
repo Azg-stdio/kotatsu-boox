@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:background="?selectableItemBackground"
+	android:gravity="center_vertical"
+	android:minHeight="?listPreferredItemHeight"
+	android:orientation="horizontal"
+	android:paddingVertical="@dimen/margin_small"
+	android:paddingStart="@dimen/list_spacing_normal"
+	android:paddingEnd="0dp">
+
+	<ImageView
+		android:id="@+id/imageView_icon"
+		android:layout_width="24dp"
+		android:layout_height="24dp"
+		android:importantForAccessibility="no"
+		app:tint="?colorControlNormal"
+		tools:src="@drawable/ic_suggestion" />
+
+	<LinearLayout
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_marginStart="@dimen/list_spacing_large"
+		android:layout_marginEnd="@dimen/margin_normal"
+		android:layout_weight="1"
+		android:orientation="vertical">
+
+		<TextView
+			android:id="@+id/textView_title"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:ellipsize="end"
+			android:maxLines="2"
+			android:textAppearance="?textAppearanceTitleMedium"
+			tools:text="@tools:sample/lorem[3]" />
+
+		<TextView
+			android:id="@+id/textView_subtitle"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="2dp"
+			android:ellipsize="end"
+			android:maxLines="2"
+			android:textAppearance="?textAppearanceBodyMedium"
+			tools:text="@tools:sample/lorem[8]" />
+
+	</LinearLayout>
+
+	<ImageButton
+		android:id="@+id/button_delete"
+		android:layout_width="?listPreferredItemHeightSmall"
+		android:layout_height="?listPreferredItemHeightSmall"
+		android:background="?selectableItemBackgroundBorderless"
+		android:contentDescription="@string/delete"
+		android:src="@drawable/ic_delete"
+		android:visibility="gone"
+		app:tint="?colorControlNormal"
+		tools:visibility="visible" />
+
+</LinearLayout>

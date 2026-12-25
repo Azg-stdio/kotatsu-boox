@@ -45,6 +45,11 @@ class SearchMenuProvider(
 				return true
 			}
 
+			R.id.action_finder -> {
+				activity.router.openFinder()
+				return true
+			}
+
 			R.id.action_content_filters -> {
 				activity.router.showContentFilterSheet()
 				return true

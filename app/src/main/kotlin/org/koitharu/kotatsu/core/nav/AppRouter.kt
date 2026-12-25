@@ -70,6 +70,11 @@ import org.koitharu.kotatsu.favourites.ui.categories.edit.FavouritesCategoryEdit
 import org.koitharu.kotatsu.favourites.ui.categories.select.FavoriteDialog
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.filter.ui.content.ContentFilterSheet
+import org.koitharu.kotatsu.finder.data.FinderStorage
+import org.koitharu.kotatsu.finder.domain.FinderQuery
+import org.koitharu.kotatsu.finder.ui.FinderActivity
+import org.koitharu.kotatsu.finder.ui.FinderFilterSheet
+import org.koitharu.kotatsu.finder.ui.FinderProfileSheet
 import org.koitharu.kotatsu.filter.ui.sheet.FilterSheetFragment
 import org.koitharu.kotatsu.filter.ui.tags.TagsCatalogSheet
 import org.koitharu.kotatsu.history.ui.HistoryActivity
@@ -153,6 +158,13 @@ class AppRouter private constructor(
                 .putExtra(KEY_QUERY, query)
                 .putExtra(KEY_KIND, kind)
                 .putExtra(KEY_CONTENT_FILTER, contentFilter.name),
+        )
+    }
+
+    fun openFinder(query: FinderQuery? = null) {
+        startActivity(
+            Intent(contextOrNull() ?: return, FinderActivity::class.java)
+                .putExtra(KEY_QUERY, query?.let { FinderStorage.json.encodeToString(FinderQuery.serializer(), it) }),
         )
     }
 
@@ -581,6 +593,14 @@ class AppRouter private constructor(
 
     fun showContentFilterSheet() {
         ContentFilterSheet().showDistinct()
+    }
+
+    fun showFinderFilterSheet() {
+        FinderFilterSheet().showDistinct()
+    }
+
+    fun showFinderProfileSheet() {
+        FinderProfileSheet().showDistinct()
     }
 
     fun showWelcomeSheet() {

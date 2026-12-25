@@ -269,6 +269,9 @@
 			android:name="org.koitharu.kotatsu.search.ui.multi.SearchActivity"
 			android:label="@string/search" />
 		<activity
+			android:name="org.koitharu.kotatsu.finder.ui.FinderActivity"
+			android:label="@string/finder" />
+		<activity
 			android:name="org.koitharu.kotatsu.main.ui.protect.ProtectActivity"
 			android:noHistory="true"
 			android:windowSoftInputMode="adjustResize" />

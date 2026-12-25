@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.eink
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -15,11 +16,13 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.core.graphics.get
 import androidx.core.view.children
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import com.google.android.material.search.SearchView
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -31,6 +34,8 @@ import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.MangaSource
+import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.ReaderIntent
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -38,11 +43,29 @@ import org.koitharu.kotatsu.core.ui.BaseActivityEntryPoint
 import org.koitharu.kotatsu.core.ui.dialog.BigButtonsAlertDialog
 import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
 import org.koitharu.kotatsu.filter.ui.content.ContentFilterSheet
+import org.koitharu.kotatsu.finder.data.FinderStorage
+import org.koitharu.kotatsu.finder.domain.FinderMatch
+import org.koitharu.kotatsu.finder.domain.FinderQuery
+import org.koitharu.kotatsu.finder.domain.FinderStatus
+import org.koitharu.kotatsu.finder.domain.FinderTheme
+import org.koitharu.kotatsu.finder.domain.FinderTitle
+import org.koitharu.kotatsu.finder.domain.FinderType
+import org.koitharu.kotatsu.finder.domain.RomanceLevel
+import org.koitharu.kotatsu.finder.ui.FinderActivity
+import org.koitharu.kotatsu.finder.ui.FinderAdapter
+import org.koitharu.kotatsu.finder.ui.FinderFilterSheet
+import org.koitharu.kotatsu.finder.ui.FinderProfileSheet
+import org.koitharu.kotatsu.finder.ui.FinderTitleModel
+import org.koitharu.kotatsu.finder.ui.FinderViewModel
+import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.local.data.input.LocalMangaParser
 import org.koitharu.kotatsu.main.ui.MainActivity
+import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.reader.ui.ReaderActivity
 import org.koitharu.kotatsu.reader.ui.ReaderViewModel
 import org.koitharu.kotatsu.reader.ui.pager.webtoon.WebtoonRecyclerView
+import org.koitharu.kotatsu.search.ui.suggestion.adapter.SearchSuggestionAdapter
+import org.koitharu.kotatsu.search.ui.suggestion.model.SearchSuggestionItem
 import org.koitharu.kotatsu.settings.EInkSettingsFragment
 import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.settings.sources.catalog.SourcesCatalogActivity
@@ -131,6 +154,189 @@ class ScreensTest {
 			}
 			settle()
 		}
+	}
+
+	@Test
+	fun `the finder can be filled in`() {
+		ActivityScenario.launch(FinderActivity::class.java).use { scenario ->
+			settle()
+			scenario.onActivity { activity ->
+				assertLooksRight(activity.window.decorView, "finder")
+				val list = activity.findViewById<RecyclerView>(R.id.recyclerView)
+				checkNotNull(list.findViewHolderForAdapterPosition(0)).itemView.performClick()
+			}
+			settle()
+			scenario.onActivity { activity ->
+				val sheet = activity.supportFragmentManager.fragments.filterIsInstance<FinderFilterSheet>().single()
+				val root = sheet.requireView()
+				val draft = ViewModelProvider(activity)[FinderViewModel::class.java].draft
+				assertEquals("nothing is picked for anybody", FinderQuery(), draft.value)
+				root.findViewById<ViewGroup>(R.id.chips_romance).getChildAt(RomanceLevel.PAYS_OFF.ordinal).performClick()
+				root.findViewById<View>(R.id.switch_adult_cast).performClick()
+				val genres = root.findViewById<ViewGroup>(R.id.chips_genres)
+				val themes = FinderTheme.of(FinderTheme.Group.GENRE)
+				genres.getChildAt(themes.indexOf(FinderTheme.ISEKAI)).performClick()
+				repeat(2) { genres.getChildAt(themes.indexOf(FinderTheme.HORROR)).performClick() }
+				val expected = FinderQuery(
+					romance = RomanceLevel.PAYS_OFF,
+					isAdultCast = true,
+					wanted = setOf(FinderTheme.ISEKAI),
+					unwanted = setOf(FinderTheme.HORROR),
+				)
+				assertEquals(expected, draft.value)
+			}
+			settle()
+			scenario.onActivity { activity ->
+				val sheet = activity.supportFragmentManager.fragments.filterIsInstance<FinderFilterSheet>().single()
+				val window = checkNotNull(sheet.dialog?.window)
+				assertLooksRight(window.decorView, "finder_filters")
+				sheet.requireView().findViewById<NestedScrollView>(R.id.scrollView).run { scrollTo(0, getChildAt(0).height) }
+			}
+			settle()
+			scenario.onActivity { activity ->
+				val sheet = activity.supportFragmentManager.fragments.filterIsInstance<FinderFilterSheet>().single()
+				assertLooksRight(checkNotNull(sheet.dialog?.window).decorView, "finder_filters_end")
+				sheet.requireView().findViewById<View>(R.id.button_reset).performClick()
+				assertEquals(FinderQuery(), ViewModelProvider(activity)[FinderViewModel::class.java].draft.value)
+				sheet.dismissNow()
+			}
+		}
+	}
+
+	@Test
+	fun `the tastes of the reader go into every new search`() {
+		ActivityScenario.launch(FinderActivity::class.java).use { scenario ->
+			settle()
+			scenario.onActivity { it.router.showFinderProfileSheet() }
+			settle()
+			scenario.onActivity { activity ->
+				val sheet = activity.supportFragmentManager.fragments.filterIsInstance<FinderProfileSheet>().single()
+				val genres = sheet.requireView().findViewById<ViewGroup>(R.id.chips_genres)
+				val themes = FinderTheme.of(FinderTheme.Group.GENRE)
+				genres.getChildAt(themes.indexOf(FinderTheme.FANTASY)).performClick()
+				repeat(2) { genres.getChildAt(themes.indexOf(FinderTheme.HORROR)).performClick() }
+			}
+			settle()
+			scenario.onActivity { activity ->
+				val sheet = activity.supportFragmentManager.fragments.filterIsInstance<FinderProfileSheet>().single()
+				assertLooksRight(checkNotNull(sheet.dialog?.window).decorView, "finder_profile")
+				sheet.dismissNow()
+				val viewModel = ViewModelProvider(activity)[FinderViewModel::class.java]
+				assertEquals(setOf(FinderTheme.FANTASY), viewModel.profile.value.loved)
+				viewModel.editFilters()
+				assertEquals(FinderQuery(unwanted = setOf(FinderTheme.HORROR)), viewModel.draft.value)
+				viewModel.save("Something calm", FinderQuery(wanted = setOf(FinderTheme.SLOW_LIFE)))
+			}
+			settle()
+			scenario.onActivity { assertLooksRight(it.window.decorView, "finder_with_tastes") }
+		}
+	}
+
+	/** With no network and no sources nothing is found, so the titles are put there by hand. */
+	@Test
+	fun `what the finder finds can be read at a glance`() {
+		val query = FinderQuery(
+			romance = RomanceLevel.PAYS_OFF,
+			wanted = setOf(FinderTheme.ISEKAI, FinderTheme.ADVENTURE),
+			isAnyEnough = true,
+			unwanted = setOf(FinderTheme.HAREM),
+		)
+		val intent = Intent(context, FinderActivity::class.java)
+			.putExtra(AppRouter.KEY_QUERY, FinderStorage.json.encodeToString(FinderQuery.serializer(), query))
+		ActivityScenario.launch<FinderActivity>(intent).use { scenario ->
+			settle()
+			scenario.onActivity { activity ->
+				assertLooksRight(activity.window.decorView, "finder_no_sources")
+				val list = activity.findViewById<RecyclerView>(R.id.recyclerView)
+				val state = (list.adapter as FinderAdapter).items.single() as EmptyState
+				assertEquals("nothing says what is missing", R.string.no_manga_sources, state.textPrimary)
+				(list.adapter as FinderAdapter).items = List(8) { i -> finderTitle(i, query) }
+			}
+			settle()
+			scenario.onActivity { activity ->
+				assertLooksRight(activity.window.decorView, "finder_results")
+				val list = activity.findViewById<RecyclerView>(R.id.recyclerView)
+				val start = list.computeVerticalScrollOffset()
+				activity.press(KeyEvent.KEYCODE_PAGE_DOWN)
+				assertTrue("the page buttons do nothing", list.computeVerticalScrollOffset() > start)
+			}
+		}
+	}
+
+	private fun finderTitle(i: Int, query: FinderQuery) = FinderTitleModel(
+		title = FinderTitle(
+			id = i.toLong(),
+			title = if (i % 3 == 1) "A Title That Is Long Enough to Need a Second Line of Its Own on a Screen of This Size" else "Title $i",
+			names = emptyList(),
+			coverUrl = null,
+			description = "Two people meet on the road and decide to go on together. ".repeat(6),
+			authors = emptyList(),
+			year = 2015 + i,
+			type = FinderType.MANHWA,
+			status = FinderStatus.COMPLETED,
+			rating = 84f,
+			chapters = 103,
+			isExplicit = false,
+			genres = setOf("romance", "fantasy", "adventure", "josei", "drama"),
+			tags = emptyList(),
+		),
+		match = if (i == 2) {
+			null
+		} else {
+			FinderMatch(
+				manga = Manga(
+					id = i.toLong(),
+					title = "Title $i",
+					altTitles = emptySet(),
+					url = "",
+					publicUrl = "",
+					rating = 0f,
+					contentRating = null,
+					coverUrl = null,
+					tags = emptySet(),
+					state = null,
+					authors = emptySet(),
+					source = MangaSource("MANGADEX"),
+				),
+				chapters = if (i == 0) 98 else 110,
+				language = "es",
+			)
+		},
+		wanted = query.wanted,
+	)
+
+	@Test
+	fun `words that are filters lead from the search bar to the finder`() {
+		ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+			settle()
+			scenario.onActivity { activity ->
+				activity.supportFragmentManager.fragments.filterIsInstance<DialogFragment>().forEach { it.dismissNow() }
+				activity.findViewById<SearchView>(R.id.search_view).show()
+			}
+			settle()
+			scenario.onActivity { activity ->
+				assertEquals(listOf(null), activity.finderSuggestions())
+				activity.findViewById<SearchView>(R.id.search_view).editText.setText("isekai romance terminado")
+			}
+			settle()
+			scenario.onActivity { activity ->
+				val expected = FinderQuery(
+					wanted = setOf(FinderTheme.ISEKAI, FinderTheme.ROMANCE),
+					statuses = setOf(FinderStatus.COMPLETED),
+				)
+				assertEquals(listOf(expected), activity.finderSuggestions())
+				// Without the page it covers
+				assertLooksRight(activity.findViewById(R.id.search_view), "search_finder")
+				activity.findViewById<SearchView>(R.id.search_view).editText.setText("Horimiya")
+			}
+			settle()
+			scenario.onActivity { assertEquals(emptyList<FinderQuery?>(), it.finderSuggestions()) }
+		}
+	}
+
+	private fun MainActivity.finderSuggestions(): List<FinderQuery?> {
+		val adapter = findViewById<RecyclerView>(R.id.recyclerView_search).adapter as SearchSuggestionAdapter
+		return adapter.items.filterIsInstance<SearchSuggestionItem.Finder>().map { it.query }
 	}
 
 	@Test

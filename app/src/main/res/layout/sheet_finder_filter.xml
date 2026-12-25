@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:orientation="vertical">
+
+	<org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetHeaderBar
+		android:id="@+id/headerBar"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		app:title="@string/finder_filters" />
+
+	<androidx.core.widget.NestedScrollView
+		android:id="@+id/scrollView"
+		android:layout_width="match_parent"
+		android:layout_height="0dp"
+		android:layout_weight="1"
+		android:clipToPadding="false"
+		android:scrollIndicators="top">
+
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical"
+			android:paddingBottom="@dimen/margin_normal">
+
+			<TextView
+				style="@style/Widget.Kotatsu.Finder.Section"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/finder_theme_romance" />
+
+			<org.koitharu.kotatsu.core.ui.widgets.ChipsView
+				android:id="@+id/chips_romance"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/margin_normal"
+				android:layout_marginTop="@dimen/margin_small"
+				app:chipStyle="@style/Widget.Kotatsu.Chip.Filter" />
+
+			<TextView
+				android:id="@+id/textView_romance"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="@dimen/margin_small"
+				android:paddingHorizontal="@dimen/margin_normal"
+				android:textAppearance="?textAppearanceBodyMedium" />
+
+			<com.google.android.material.materialswitch.MaterialSwitch
+				android:id="@+id/switch_adult_cast"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="@dimen/margin_small"
+				android:minHeight="?android:listPreferredItemHeightSmall"
+				android:paddingHorizontal="@dimen/margin_normal"
+				android:text="@string/finder_adult_cast"
+				android:textAppearance="?textAppearanceTitleMedium" />
+
+			<TextView
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:paddingHorizontal="@dimen/margin_normal"
+				android:text="@string/finder_adult_cast_summary"
+				android:textAppearance="?textAppearanceBodyMedium" />
+
+			<TextView
+				style="@style/Widget.Kotatsu.Finder.Section"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/genres" />
+
+			<TextView
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:paddingHorizontal="@dimen/margin_normal"
+				android:text="@string/finder_themes_hint"
+				android:textAppearance="?textAppearanceBodyMedium" />
+
+			<org.koitharu.kotatsu.core.ui.widgets.ChipsView
+				android:id="@+id/chips_genres"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/margin_normal"
+				android:layout_marginTop="@dimen/margin_small"
+				app:chipStyle="@style/Widget.Kotatsu.Chip.Filter" />
+
+			<TextView
+				style="@style/Widget.Kotatsu.Finder.Section"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/finder_themes" />
+
+			<org.koitharu.kotatsu.core.ui.widgets.ChipsView
+				android:id="@+id/chips_themes"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/margin_normal"
+				android:layout_marginTop="@dimen/margin_small"
+				app:chipStyle="@style/Widget.Kotatsu.Chip.Filter" />
+
+			<com.google.android.material.materialswitch.MaterialSwitch
+				android:id="@+id/switch_any"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="@dimen/margin_small"
+				android:minHeight="?android:listPreferredItemHeightSmall"
+				android:paddingHorizontal="@dimen/margin_normal"
+				android:text="@string/finder_any_enough"
+				android:textAppearance="?textAppearanceTitleMedium" />
+
+			<TextView
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:paddingHorizontal="@dimen/margin_normal"
+				android:text="@string/finder_any_enough_summary"
+				android:textAppearance="?textAppearanceBodyMedium" />
+
+			<TextView
+				style="@style/Widget.Kotatsu.Finder.Section"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/finder_readers" />
+
+			<org.koitharu.kotatsu.core.ui.widgets.ChipsView
+				android:id="@+id/chips_demographics"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/margin_normal"
+				android:layout_marginTop="@dimen/margin_small"
+				app:chipStyle="@style/Widget.Kotatsu.Chip.Filter" />
+
+			<TextView
+				style="@style/Widget.Kotatsu.Finder.Section"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/finder_status" />
+
+			<TextView
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:paddingHorizontal="@dimen/margin_normal"
+				android:text="@string/finder_none_is_all"
+				android:textAppearance="?textAppearanceBodyMedium" />
+
+			<org.koitharu.kotatsu.core.ui.widgets.ChipsView
+				android:id="@+id/chips_status"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/margin_normal"
+				android:layout_marginTop="@dimen/margin_small"
+				app:chipStyle="@style/Widget.Kotatsu.Chip.Filter" />
+
+			<TextView
+				style="@style/Widget.Kotatsu.Finder.Section"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/finder_type" />
+
+			<org.koitharu.kotatsu.core.ui.widgets.ChipsView
+				android:id="@+id/chips_type"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/margin_normal"
+				android:layout_marginTop="@dimen/margin_small"
+				app:chipStyle="@style/Widget.Kotatsu.Chip.Filter" />
+
+			<TextView
+				style="@style/Widget.Kotatsu.Finder.Section"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/finder_length" />
+
+			<org.koitharu.kotatsu.core.ui.widgets.ChipsView
+				android:id="@+id/chips_length"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/margin_normal"
+				android:layout_marginTop="@dimen/margin_small"
+				app:chipStyle="@style/Widget.Kotatsu.Chip.Filter" />
+
+			<TextView
+				style="@style/Widget.Kotatsu.Finder.Section"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/rating" />
+
+			<org.koitharu.kotatsu.core.ui.widgets.ChipsView
+				android:id="@+id/chips_rating"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/margin_normal"
+				android:layout_marginTop="@dimen/margin_small"
+				app:chipStyle="@style/Widget.Kotatsu.Chip.Filter" />
+
+			<TextView
+				style="@style/Widget.Kotatsu.Finder.Section"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/finder_year" />
+
+			<org.koitharu.kotatsu.core.ui.widgets.ChipsView
+				android:id="@+id/chips_year"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/margin_normal"
+				android:layout_marginTop="@dimen/margin_small"
+				app:chipStyle="@style/Widget.Kotatsu.Chip.Filter" />
+
+			<TextView
+				style="@style/Widget.Kotatsu.Finder.Section"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/sort_order" />
+
+			<org.koitharu.kotatsu.core.ui.widgets.ChipsView
+				android:id="@+id/chips_sort"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/margin_normal"
+				android:layout_marginTop="@dimen/margin_small"
+				app:chipStyle="@style/Widget.Kotatsu.Chip.Filter" />
+
+			<com.google.android.material.materialswitch.MaterialSwitch
+				android:id="@+id/switch_readable"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="@dimen/margin_small"
+				android:minHeight="?android:listPreferredItemHeightSmall"
+				android:paddingHorizontal="@dimen/margin_normal"
+				android:text="@string/finder_readable_only"
+				android:textAppearance="?textAppearanceTitleMedium" />
+
+			<TextView
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:paddingHorizontal="@dimen/margin_normal"
+				android:text="@string/finder_readable_only_summary"
+				android:textAppearance="?textAppearanceBodyMedium" />
+
+			<com.google.android.material.materialswitch.MaterialSwitch
+				android:id="@+id/switch_explicit"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="@dimen/margin_small"
+				android:minHeight="?android:listPreferredItemHeightSmall"
+				android:paddingHorizontal="@dimen/margin_normal"
+				android:text="@string/finder_explicit"
+				android:textAppearance="?textAppearanceTitleMedium" />
+
+		</LinearLayout>
+	</androidx.core.widget.NestedScrollView>
+
+	<com.google.android.material.divider.MaterialDivider
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content" />
+
+	<LinearLayout
+		android:id="@+id/layout_bottom"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:gravity="center_vertical"
+		android:orientation="horizontal"
+		android:paddingHorizontal="@dimen/margin_normal"
+		android:paddingVertical="@dimen/margin_small">
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_reset"
+			style="?materialButtonOutlinedStyle"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:text="@string/reset" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_save"
+			style="?materialButtonOutlinedStyle"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_marginHorizontal="@dimen/margin_small"
+			android:layout_weight="1"
+			android:text="@string/save" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_show"
+			style="@style/Widget.Material3.Button"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="2"
+			android:text="@string/finder_show" />
+
+	</LinearLayout>
+
+</LinearLayout>

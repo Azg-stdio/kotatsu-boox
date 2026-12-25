@@ -4,6 +4,10 @@
 	xmlns:app="http://schemas.android.com/apk/res-auto">
 
 	<item
+		android:id="@+id/action_finder"
+		android:title="@string/finder" />
+
+	<item
 		android:id="@+id/action_content_filters"
 		android:icon="@drawable/ic_filter_menu"
 		android:title="@string/content_filters"

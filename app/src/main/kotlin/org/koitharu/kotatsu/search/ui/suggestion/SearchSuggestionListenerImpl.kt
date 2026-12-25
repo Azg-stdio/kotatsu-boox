@@ -11,6 +11,7 @@ import org.koitharu.kotatsu.core.model.FavouriteCategory
 import org.koitharu.kotatsu.core.model.LibraryQueryMatcher
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.parser.MangaLinkResolver
+import org.koitharu.kotatsu.finder.domain.FinderQuery
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
@@ -93,6 +94,11 @@ class SearchSuggestionListenerImpl(
 
 	override fun onFavouritesGroupClick() {
 		viewModel.expandFavouritesGroup()
+	}
+
+	override fun onFinderClick(query: FinderQuery?) {
+		router.openFinder(query)
+		searchView.hide()
 	}
 
 	override fun onFavouriteCategoryClick(category: FavouriteCategory) {

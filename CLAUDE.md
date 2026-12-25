@@ -50,6 +50,7 @@ adapter delegates. Compose is used on a few of them only. Below, paths are under
 | `core/parser` | `MangaRepository`: the one way to a source. `bundle` replaces the parsers with newer ones at run time |
 | `filter` | The filter of one source (`FilterCoordinator`), saved filters, and the app-wide `ContentFilterSheet` |
 | `search` | Search in all sources by text, author or tag. Every source is asked through `SearchV2Helper` |
+| `finder` | Finds titles by genre, romance, status and so on in the MangaBaka catalogue, then a source to read each in |
 | `discover` | The Explore screen: charts and rows built from several sources. `DiscoverRanking` is pure and well tested |
 | `emptymanga` | Finds out once whether a title has chapters, and hides those with none |
 | `remotelist` | The list of titles of one source |
@@ -93,6 +94,11 @@ filtering.
 
 **Settings.** A setting about the screen or the device, or one only this fork has, belongs in `DEVICE_PREFERENCE_KEYS` in
 `AppSettings`. Otherwise restoring a backup from the phone overwrites it.
+
+**The Finder.** `FinderPlanner` turns a search into one question for the catalogue and checks here what does not fit in it.
+The catalogue has to be credited on the screen, takes 30 searches a minute, and answers 400 to a parameter it does not know.
+The names in `FinderTheme` and the other enums of `FinderQuery` are kept in saved searches, so do not rename them. Nothing is
+left out by default: this is for any reader, and personal tastes go in `FinderProfile`, on the device.
 
 **Privacy.** The repository is public: no personal details, keys or tokens in code or commits. What the reader likes stays
 on the device and is not sent to a server.

@@ -24,6 +24,8 @@ import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
+import org.koitharu.kotatsu.finder.data.FinderStorage
+import org.koitharu.kotatsu.finder.domain.FinderQueryParser
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
@@ -57,6 +59,7 @@ class SearchSuggestionViewModel @Inject constructor(
 	private val sourcesRepository: MangaSourcesRepository,
 	private val screenSearchQuery: ScreenSearchQuery,
 	private val sourceRanker: SourceRanker,
+	private val finderStorage: FinderStorage,
 ) : BaseViewModel() {
 
 	private val query = MutableStateFlow("")
@@ -254,6 +257,7 @@ class SearchSuggestionViewModel @Inject constructor(
 			} else {
 				null
 			},
+			getFinder(searchQuery)?.let { async { listOf(it) } },
 			// When the user types a content type ("novel", "book", "manhwa", ...), surface the most
 			// popular matching sources immediately at the top before history and hints.
 			if (isTypeQuery && SearchSuggestionType.SOURCES in types) {
@@ -302,6 +306,12 @@ class SearchSuggestionViewModel @Inject constructor(
 				null
 			},
 		).flatMap { it.await() }
+	}
+
+	/** Offered with nothing typed yet, and for words that are all filters, but not in the way of looking for a title. */
+	private fun getFinder(searchQuery: String): SearchSuggestionItem.Finder? {
+		val query = if (searchQuery.isBlank()) null else FinderQueryParser.parse(searchQuery) ?: return null
+		return SearchSuggestionItem.Finder(query?.with(finderStorage.profile))
 	}
 
 	private suspend fun getAuthors(searchQuery: String): List<SearchSuggestionItem> = runCatchingCancellable {

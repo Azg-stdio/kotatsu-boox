@@ -50,6 +50,10 @@
 					android:id="@+id/action_content_filters"
 					android:title="@string/content_filters" />
 
+				<item
+					android:id="@+id/action_finder"
+					android:title="@string/finder" />
+
 			</group>
 		</menu>
 

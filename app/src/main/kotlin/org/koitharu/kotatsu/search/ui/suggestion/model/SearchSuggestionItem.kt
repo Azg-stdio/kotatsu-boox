@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.model.FavouriteCategory
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
+import org.koitharu.kotatsu.finder.domain.FinderQuery
 import org.koitharu.kotatsu.list.ui.ListModelDiffCallback
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -141,6 +142,16 @@ sealed interface SearchSuggestionItem : ListModel {
 
 		override fun getChangePayload(previousState: ListModel): Any {
 			return ListModelDiffCallback.PAYLOAD_NESTED_LIST_CHANGED
+		}
+	}
+
+	/** Leads to the Finder: with what was typed taken for filters, or null to fill them in there. */
+	data class Finder(
+		val query: FinderQuery?,
+	) : SearchSuggestionItem {
+
+		override fun areItemsTheSame(other: ListModel): Boolean {
+			return other is Finder
 		}
 	}
 
