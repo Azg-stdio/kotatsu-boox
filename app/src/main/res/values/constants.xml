@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-	<string name="url_github" translatable="false">https://github.com/Kotatsu-Redo/Kotatsu-Redo</string>
+	<string name="url_github" translatable="false">https://github.com/Azg-stdio/kotatsu-boox</string>
 	<string name="url_download" translatable="false">https://github.com/Kotatsu-Redo/Kotatsu-Redo/releases/latest</string>
 	<string name="url_discord" translatable="false">https://discord.gg/sfPJSQNxfW</string>
 	<string name="url_weblate" translatable="false">https://hosted.weblate.org/engage/kotatsu</string>
 	<string name="url_user_manual" translatable="false">https://kotatsu.app/manuals/guides/getting-started/</string>
-	<string name="account_type_sync" translatable="false">org.kotatsu.sync</string>
+	<string name="account_type_sync" translatable="false">io.github.kotatsu.boox.sync</string>
 	<string name="github_updates_repo" translatable="false">Kotatsu-Redo/Kotatsu-Redo</string>
 	<string name="shikimori_clientId" translatable="false">Mw6F0tPEOgyV7F9U9Twg50Q8SndMY7hzIOfXg0AX_XU</string>
 	<string name="shikimori_clientSecret" translatable="false">euBMt1GGRSDpVIFQVPxZrO7Kh6X4gWyv0dABuj4B-M8</string>
@@ -17,8 +17,8 @@
 	<string name="comick_clientId" translatable="false">eGUzQOGBVsiLOBuxvaoRUjqxtuMUEosL</string>
 	<string name="mangabaka_clientId" translatable="false">VZzxpGpiTTcjWfrpkXkevOrdUKEvUVGm</string>
 	<string name="hardcover_clientId" translatable="false">e7006c34-19cd-485d-9d71-f32bd4e4d55f</string>
-    <string name="sync_authority_favourites">io.github.kotatsuredo.kotatsu.favourites</string>
-    <string name="sync_authority_history">io.github.kotatsuredo.kotatsu.history</string>
+    <string name="sync_authority_favourites">io.github.kotatsu.boox.favourites</string>
+    <string name="sync_authority_history">io.github.kotatsu.boox.history</string>
 	<string name="tg_backup_bot_name" translatable="false">kotatsu_backup_bot</string>
 	<string name="discord_app_id" translatable="false">1395464028611940393</string>
 	<string name="app_icon_url" translatable="false">https://raw.githubusercontent.com/Kotatsu-Redo/Kotatsu-Redo/refs/heads/devel/metadata/en-US/images/icon.png</string>

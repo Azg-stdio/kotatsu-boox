@@ -39,7 +39,7 @@ def readSecret = { String fileKey, String envKey ->
 
 
 android {
-	compileSdk = 37
+	compileSdkVersion 'android-37.0'
 	buildToolsVersion = '35.0.0'
 	namespace = 'org.koitharu.kotatsu'
 
@@ -51,11 +51,11 @@ android {
     }
 
     defaultConfig {
-		applicationId 'io.github.kotatsuredo.kotatsu'
+		applicationId 'io.github.kotatsu.boox'
 		minSdk = 23
 		targetSdk = 37
 		versionCode = 2054
-        versionName = '9.9.2'
+        versionName = '9.9.2-boox1'
 		generatedDensities = []
 		ndk {
 			// ARM only. x86 and x86_64 devices - Intel Chromebooks, emulators, BlueStacks - run these
@@ -110,6 +110,9 @@ android {
 			applicationIdSuffix = '.debug'
 		}
 		release {
+			// For installing by hand on one's own devices, not for a store. Updates have to be signed with the same
+			// key, which is in ~/.android/debug.keystore of the computer this was built on.
+			signingConfig signingConfigs.debug
 			minifyEnabled true
 			shrinkResources true
 			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -194,8 +197,7 @@ android {
 // every production stack trace in Sentry is unreadable, since both build types are minified.
 //
 // Needs sentry_org / sentry_project in local.properties (or SENTRY_ORG / SENTRY_PROJECT env vars) and
-// a SENTRY_AUTH_TOKEN. With no token the build still works - the mapping is bundled and tagged with a
-// uuid, just not uploaded, so it can be uploaded later with sentry-cli.
+// a SENTRY_AUTH_TOKEN. Without those the build still works and leaves the mapping alone.
 sentry {
 	def sentryOrg = readSecret('sentry_org', 'SENTRY_ORG')
 	def sentryProject = readSecret('sentry_project', 'SENTRY_PROJECT')
@@ -212,8 +214,11 @@ sentry {
 	def sentryUrl = readSecret('sentry_url', 'SENTRY_URL')
 	url = sentryUrl ?: 'https://de.sentry.io'
 
-	includeProguardMapping = true
-	autoUploadProguardMapping = sentryToken && sentryOrg && sentryProject
+	// Nothing to prepare a mapping for without somewhere to send it. The tool that does it also fails on Windows if
+	// there is a space in the path to the project.
+	def isUploadConfigured = sentryToken && sentryOrg && sentryProject
+	includeProguardMapping = isUploadConfigured as boolean
+	autoUploadProguardMapping = isUploadConfigured as boolean
 	// Debug builds are not minified, so there is nothing to map.
 	ignoredBuildTypes = ['debug']
 
@@ -321,6 +326,9 @@ dependencies {
 	testImplementation libs.junit
 	testImplementation libs.json
 	testImplementation libs.kotlinx.coroutines.test
+	testImplementation libs.robolectric
+	testImplementation libs.androidx.test.core
+	testImplementation libs.androidx.junit
 
 	androidTestImplementation libs.androidx.runner
 	androidTestImplementation libs.androidx.rules

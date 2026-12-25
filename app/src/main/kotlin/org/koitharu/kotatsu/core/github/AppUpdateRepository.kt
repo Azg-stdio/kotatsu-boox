@@ -146,10 +146,8 @@ class AppUpdateRepository @Inject constructor(
 		}.getOrNull()
 	}
 
-	@Suppress("KotlinConstantConditions")
-    fun isUpdateSupported(): Boolean {
-		return true
-	}
+	/** The releases are those of upstream, which install next to this fork rather than over it. */
+	fun isUpdateSupported(): Boolean = false
 
 	private inline fun JSONArray.find(predicate: (JSONObject) -> Boolean): JSONObject? {
 		val size = length()

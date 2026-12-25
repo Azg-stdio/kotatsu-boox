@@ -192,14 +192,9 @@ abstract class HiddenImagesDao {
 @Database(
 	entities = [HiddenImageEntity::class, HiddenPageEntity::class, PageScanEntity::class],
 	version = 7,
-	autoMigrations = [
-		AutoMigration(from = 1, to = 2),
-		AutoMigration(from = 2, to = 3),
-		AutoMigration(from = 3, to = 4),
-		AutoMigration(from = 4, to = 5, spec = ForgetUnreliableMatches::class),
-		AutoMigration(from = 5, to = 6),
-		AutoMigration(from = 6, to = 7),
-	],
+	// Upstream upgrades versions 1 to 6 automatically, but does not publish the schemas that takes, so a clean clone
+	// cannot build it. This fork starts at version 7: there is nothing older to upgrade. Its schemas are in git, so
+	// later versions can use AutoMigration(from = 7, ...) as usual.
 )
 abstract class HiddenImagesDatabase : RoomDatabase() {
 	abstract fun getDao(): HiddenImagesDao
