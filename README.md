@@ -12,6 +12,7 @@ to them.
 **For the screen**
 
 - A black and white theme: no tints, no shadows, no blurred covers
+- Buttons and dialogs that stay readable with the app optimisation of Boox on, which paints wide buttons black
 - No animations
 - Page buttons turn pages in the reader and move a whole screen in lists, menus and sheets
 - Contrast presets for pages, and cropped margins (for pages, not for webtoons)

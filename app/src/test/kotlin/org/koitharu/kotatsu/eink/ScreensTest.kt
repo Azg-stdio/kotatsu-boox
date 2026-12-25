@@ -5,13 +5,16 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.core.graphics.get
+import androidx.core.view.children
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
@@ -32,6 +35,8 @@ import org.koitharu.kotatsu.core.nav.ReaderIntent
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseActivityEntryPoint
+import org.koitharu.kotatsu.core.ui.dialog.BigButtonsAlertDialog
+import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
 import org.koitharu.kotatsu.filter.ui.content.ContentFilterSheet
 import org.koitharu.kotatsu.local.data.input.LocalMangaParser
 import org.koitharu.kotatsu.main.ui.MainActivity
@@ -46,6 +51,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 
 /**
@@ -79,7 +85,7 @@ class ScreensTest {
 			scenario.onActivity { activity ->
 				val welcome = activity.supportFragmentManager.fragments.filterIsInstance<DialogFragment>()
 				welcome.forEach { sheet ->
-					assertGreyscale(checkNotNull(sheet.dialog?.window).decorView, "welcome")
+					assertLooksRight(checkNotNull(sheet.dialog?.window).decorView, "welcome")
 					sheet.dismissNow()
 				}
 				val nav = activity.findViewById<com.google.android.material.navigation.NavigationBarView>(R.id.bottomNav)
@@ -90,7 +96,7 @@ class ScreensTest {
 				nav.selectedItemId = R.id.nav_sources
 			}
 			settle()
-			scenario.onActivity { assertGreyscale(it.window.decorView, "main") }
+			scenario.onActivity { assertLooksRight(it.window.decorView, "main") }
 		}
 	}
 
@@ -99,7 +105,7 @@ class ScreensTest {
 		ActivityScenario.launch(SourcesCatalogActivity::class.java).use { scenario ->
 			settle()
 			scenario.onActivity { activity ->
-				assertGreyscale(activity.window.decorView, "catalog")
+				assertLooksRight(activity.window.decorView, "catalog")
 				assertEquals(listOf("es", "en"), settings.contentLanguages)
 				activity.router.showContentFilterSheet()
 			}
@@ -107,7 +113,7 @@ class ScreensTest {
 			scenario.onActivity { activity ->
 				val sheet = activity.supportFragmentManager.fragments.filterIsInstance<ContentFilterSheet>().single()
 				val root = sheet.requireView()
-				assertGreyscale(checkNotNull(sheet.dialog?.window).decorView, "content_filters")
+				assertLooksRight(checkNotNull(sheet.dialog?.window).decorView, "content_filters")
 				assertFalse(settings.isNsfwContentDisabled)
 				assertTrue(settings.isEmptyMangaHidden)
 				root.findViewById<View>(R.id.switch_adult).performClick()
@@ -149,12 +155,12 @@ class ScreensTest {
 		ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
 			settle()
 			scenario.onActivity { activity ->
-				assertGreyscale(activity.window.decorView, "settings")
+				assertLooksRight(activity.window.decorView, "settings")
 				activity.openFragment(EInkSettingsFragment::class.java, null, isFromRoot = true)
 			}
 			settle()
 			scenario.onActivity { activity ->
-				assertGreyscale(activity.window.decorView, "settings_eink")
+				assertLooksRight(activity.window.decorView, "settings_eink")
 				assertNotNull(settings.eInkContrast)
 			}
 		}
@@ -175,7 +181,7 @@ class ScreensTest {
 			settle()
 			scenario.onActivity { activity ->
 				assertEquals(2, activity.page)
-				assertGreyscale(activity.window.decorView, "reader")
+				assertLooksRight(activity.window.decorView, "reader")
 				activity.press(KeyEvent.KEYCODE_PAGE_UP)
 			}
 			settle()
@@ -198,6 +204,36 @@ class ScreensTest {
 				assertEquals("not an animation", RecyclerView.SCROLL_STATE_IDLE, strip.scrollState)
 				// A part of the last screen stays, to go on reading from
 				assertEquals(strip.height * 9 / 10, strip.computeVerticalScrollOffset() - start)
+			}
+		}
+	}
+
+	@Test
+	fun `dialogs can be read`() {
+		ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+			settle()
+			scenario.onActivity { activity ->
+				val dialog = buildAlertDialog(activity) {
+					setTitle(R.string.content_filters)
+					setMessage(R.string.suggestions_summary)
+					setPositiveButton("A long answer to the question") { _, _ -> }
+					setNegativeButton(android.R.string.cancel, null)
+				}
+				dialog.show()
+				shadowOf(Looper.getMainLooper()).idle()
+				assertLooksRight(checkNotNull(dialog.window).decorView, "dialog")
+				dialog.dismiss()
+				val actions = BigButtonsAlertDialog.Builder(activity)
+					.setTitle(R.string.suggestions_enable_prompt)
+					.setPositiveButton(R.string.enable) { _, _ -> }
+					.setNegativeButton(R.string.no_thanks)
+					.setNeutralButton(android.R.string.cancel)
+					.create()
+				actions.show()
+				shadowOf(Looper.getMainLooper()).idle()
+				val decor = checkNotNull(ShadowDialog.getLatestDialog().window).decorView
+				assertLooksRight(decor, "dialog_big_buttons")
+				actions.dismiss()
 			}
 		}
 	}
@@ -245,9 +281,10 @@ class ScreensTest {
 		shadowOf(Looper.getMainLooper()).idle()
 	}
 
-	private fun assertGreyscale(view: View, name: String) {
+	private fun assertLooksRight(view: View, name: String) {
 		val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-		view.draw(Canvas(bitmap))
+		val metrics = view.resources.displayMetrics
+		view.draw(BooxCanvas(bitmap, metrics.widthPixels, metrics.heightPixels))
 		val file = File("build/screens/$name.png")
 		file.parentFile?.mkdirs()
 		file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -262,6 +299,51 @@ class ScreensTest {
 			}
 		}
 		assertEquals("tinted points on $name", 0, tinted)
+		val unreadable = view.texts().filter { bitmap.contrastIn(it.firstLineIn(view)) < MIN_CONTRAST }
+		assertEquals("text that does not stand out on $name", emptyList<String>(), unreadable.map { "${it.text}" })
+	}
+
+	private fun View.texts(): List<TextView> = when {
+		visibility != View.VISIBLE || alpha == 0f -> emptyList()
+		this is TextView -> if (text.isNullOrBlank() || width == 0 || height == 0) emptyList() else listOf(this)
+		this is ViewGroup -> children.flatMap { it.texts() }.toList()
+		else -> emptyList()
+	}
+
+	/** Only the line and not the whole view, as what is around a button would stand out from the button. */
+	private fun TextView.firstLineIn(root: View): Rect {
+		val visible = Rect()
+		val lines = layout
+		if (lines == null || !getLocalVisibleRect(visible)) return Rect()
+		// Both of these count from where the text is scrolled to
+		val left = totalPaddingLeft
+		val top = totalPaddingTop
+		val isInSight = visible.intersect(
+			left + lines.getLineLeft(0).toInt(),
+			top + lines.getLineTop(0),
+			left + lines.getLineRight(0).toInt(),
+			top + lines.getLineBottom(0),
+		)
+		if (!isInSight) return Rect()
+		val own = IntArray(2).also(::getLocationInWindow)
+		val base = IntArray(2).also(root::getLocationInWindow)
+		visible.offset(own[0] - base[0] - scrollX, own[1] - base[1] - scrollY)
+		return visible
+	}
+
+	/** How far apart the lightest and the darkest points are, or as far as can be if there is nothing in sight. */
+	private fun Bitmap.contrastIn(bounds: Rect): Int {
+		if (!bounds.intersect(0, 0, width, height) || bounds.height() < MIN_TEXT_HEIGHT) return 0xff
+		var darkest = 0xff
+		var lightest = 0
+		for (x in bounds.left until bounds.right) {
+			for (y in bounds.top until bounds.bottom) {
+				val green = Color.green(this[x, y])
+				darkest = minOf(darkest, green)
+				lightest = maxOf(lightest, green)
+			}
+		}
+		return lightest - darkest
 	}
 
 	companion object {
@@ -269,6 +351,8 @@ class ScreensTest {
 		private const val SETTLE_STEPS = 15
 		private const val SETTLE_STEP_MS = 100L
 		private const val MAX_TINT = 8
+		private const val MIN_CONTRAST = 100
+		private const val MIN_TEXT_HEIGHT = 16
 
 		@JvmStatic
 		@BeforeClass

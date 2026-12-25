@@ -18,6 +18,8 @@
 
 -keep class org.koitharu.kotatsu.settings.NotificationSettingsLegacyFragment
 -keep class org.koitharu.kotatsu.settings.about.changelog.ChangelogFragment
+# Named in the e-ink theme (viewInflaterClass)
+-keep class org.koitharu.kotatsu.core.eink.EInkViewInflater { <init>(); }
 
 -keep class org.koitharu.kotatsu.core.exceptions.* { *; }
 -keep class org.koitharu.kotatsu.core.prefs.ScreenshotsPolicy { *; }

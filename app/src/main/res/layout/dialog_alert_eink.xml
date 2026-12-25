@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dialog of Material with a line around it: Boox readers do not dim what is behind it -->
+<FrameLayout
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:foreground="@drawable/fg_dialog_eink">
+
+	<include layout="@layout/m3_alert_dialog" />
+
+</FrameLayout>

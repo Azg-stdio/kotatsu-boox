@@ -13,6 +13,7 @@ import coil3.ImageLoader
 import com.google.android.material.button.MaterialButton
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.eink.EInkShapes
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
 import org.koitharu.kotatsu.core.util.ext.consume
@@ -84,6 +85,7 @@ class OpdsBookSheet : BaseAdaptiveSheet<SheetOpdsBookBinding>() {
 				}
 				isEnabled = format.isSupported
 				setOnClickListener { viewModel.startDownload(acquisition) }
+				EInkShapes.protect(this)
 			}
 			binding.layoutFormats.addView(
 				button,

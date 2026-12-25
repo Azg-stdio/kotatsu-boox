@@ -19,6 +19,7 @@ import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import org.koitharu.kotatsu.core.eink.EInkShapes
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.reader.text.highlight.TextHighlight
 import kotlin.math.roundToInt
@@ -173,6 +174,7 @@ class NativeScrollAdapter(
 					Gravity.CENTER,
 				)
 				cornerRadius = (24 * density).roundToInt()
+				EInkShapes.protect(this)
 			}
 			container.addView(button)
 			return NavViewHolder(container, button)

@@ -6,6 +6,7 @@ import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.eink.EInkShapes
 import org.koitharu.kotatsu.databinding.ItemEmptyStateBinding
 import org.koitharu.kotatsu.list.ui.model.ListModel
 
@@ -36,6 +37,7 @@ fun sourceReplacementEmptyStateAD(
 			topMargin = resources.getDimensionPixelSize(R.dimen.margin_small)
 		}
 		setOnClickListener { onSkip() }
+		EInkShapes.protect(this)
 	}
 	binding.root.addView(skipButton)
 	binding.buttonRetry.apply {
