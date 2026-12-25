@@ -7,6 +7,18 @@ original app.
 This is a personal project and has no connection to the Kotatsu-Redo team. Please report problems with this app here, not
 to them.
 
+## Install
+
+Download the newest APK from the [latest release](https://github.com/Azg-stdio/kotatsu-boox/releases/latest) on your device,
+open it, and allow the installation if Android asks. It needs Android 6 or later and an ARM processor, which nearly every
+e-reader and phone has.
+
+- It has only been tried on an Onyx Boox Go 7
+- To update, install the newer APK over the app. Your library and settings stay. The app does not look for updates by
+  itself, so look at the releases now and then
+- If the app closes or has no icon after you install it on a Boox, the Boox may have frozen it: see if it is on the list of
+  frozen apps
+
 ## What is different
 
 **For the screen**
@@ -69,8 +81,10 @@ You need JDK 21 and the Android SDK with platform 37.
 ./gradlew :app:assembleRelease
 ```
 
-The release build is signed with the debug key of the computer it is built on, so an update has to be built on the same
-one to install over it. The app does not look for updates by itself.
+Your build is signed with the debug key of your computer, so an update has to be built on the same one to install over it.
+To use a key of your own, put `signing_properties` in `local.properties`, with the path to a file that has `storeFile`,
+`storePassword` and `keyAlias`. A build of your own cannot be installed over the APK from the releases, or the other way
+round, without uninstalling first.
 
 Fixes for sources are downloaded from the Kotatsu-Redo project and checked against its key, as in the original app. To turn
 that off, build with `parsers_bundle_key=none` in `local.properties`.

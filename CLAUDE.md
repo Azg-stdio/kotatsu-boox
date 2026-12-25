@@ -16,7 +16,8 @@ JDK 21 and Android SDK platform 37. If Gradle picks the wrong Java, set `JAVA_HO
 ./gradlew :app:assembleRelease                                         # app/build/outputs/apk/release/app-release.apk
 ```
 
-- Release builds are signed with the debug key of the computer, so an update has to be built on the same one.
+- Releases are signed with a key outside the repository, which `signing_properties` in `local.properties` points to. Without
+  it a release build gets the debug key of the computer, and cannot update an app that was signed with the other one.
 - `ScreensTest` runs the app in Robolectric at the size of a Go 7 and draws it like a Boox does. It fails if anything on a
   screen has a tint or if text does not stand out, and leaves pictures in `app/build/screens`. Look at them after changing a
   screen, and add new screens to it with `assertLooksRight`. There is no network in it, and it cannot decode comic pages

@@ -54,8 +54,8 @@ android {
 		applicationId 'io.github.kotatsu.boox'
 		minSdk = 23
 		targetSdk = 37
-		versionCode = 2055
-        versionName = '9.9.2-boox2'
+		versionCode = 2056
+        versionName = '9.9.2-boox3'
 		generatedDensities = []
 		ndk {
 			// ARM only. x86 and x86_64 devices - Intel Chromebooks, emulators, BlueStacks - run these
@@ -105,14 +105,29 @@ android {
 		buildConfigField 'String', 'PARSERS_BUNDLE_URL', "\"${parsersBundleUrl}\""
 		buildConfigField 'String', 'PARSERS_BUNDLE_KEY', "\"${parsersBundleKey}\""
 	}
+	signingConfigs {
+		// The key of the published releases. It is kept outside the repository, in a folder with a file that says how
+		// to open it, and `signing_properties` in local.properties is the path to that file. If it is set but the
+		// file is not there the build fails, since an update signed with another key cannot be installed.
+		def signingFile = readSecret('signing_properties', 'SIGNING_PROPERTIES')
+		if (signingFile) {
+			def signingProps = new Properties()
+			new File(signingFile).withInputStream { signingProps.load(it) }
+			published {
+				storeFile = new File(new File(signingFile).parentFile, signingProps.getProperty('storeFile'))
+				storePassword = signingProps.getProperty('storePassword')
+				keyAlias = signingProps.getProperty('keyAlias')
+				keyPassword = signingProps.getProperty('storePassword')
+			}
+		}
+	}
 	buildTypes {
 		debug {
 			applicationIdSuffix = '.debug'
 		}
 		release {
-			// For installing by hand on one's own devices, not for a store. Updates have to be signed with the same
-			// key, which is in ~/.android/debug.keystore of the computer this was built on.
-			signingConfig signingConfigs.debug
+			// Without the key of the published releases, the debug key of the computer will do for one's own devices.
+			signingConfig signingConfigs.findByName('published') ?: signingConfigs.debug
 			minifyEnabled true
 			shrinkResources true
 			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
