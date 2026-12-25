@@ -38,6 +38,7 @@ import org.koitharu.kotatsu.settings.work.WorkScheduleManager
 import java.security.Security
 import javax.inject.Inject
 import javax.inject.Provider
+import org.koitharu.kotatsu.sync.domain.SyncController
 
 @HiltAndroidApp
 open class BaseApp : Application(), Configuration.Provider {
@@ -71,6 +72,9 @@ open class BaseApp : Application(), Configuration.Provider {
 
 	@Inject
 	lateinit var localMangaIndexProvider: Provider<LocalMangaIndex>
+
+	@Inject
+	lateinit var syncControllerProvider: Provider<SyncController>
 
 	@Inject
 	@LocalStorageChanges
@@ -107,6 +111,7 @@ open class BaseApp : Application(), Configuration.Provider {
 			localStorageChanges.collect(localMangaIndexProvider.get())
 		}
 		workScheduleManager.init()
+		syncControllerProvider.get().syncOnAppOpen()
 		dismissalConsent.start()
 	}
 

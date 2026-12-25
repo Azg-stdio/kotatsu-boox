@@ -10,10 +10,13 @@ import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import androidx.core.text.buildSpannedString
 import androidx.core.text.strikeThrough
+import java.util.Locale
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.prefs.ContentFilter
 import org.koitharu.kotatsu.core.ui.model.MangaOverride
 import org.koitharu.kotatsu.core.util.ext.iterator
+import org.koitharu.kotatsu.core.util.ext.toList
 import org.koitharu.kotatsu.details.ui.model.ChapterListItem
 import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Demographic
@@ -104,7 +107,8 @@ fun Manga.getPreferredBranch(history: MangaHistory?): String? {
 	if (groups.size == 1) {
 		return groups.keys.first()
 	}
-	for (locale in LocaleListCompat.getAdjustedDefault()) {
+	val contentLocales = ContentFilter.currentLanguages.map { Locale.forLanguageTag(it) }
+	for (locale in contentLocales + LocaleListCompat.getAdjustedDefault().toList()) {
 		val displayLanguage = locale.getDisplayLanguage(locale)
 		val displayName = locale.getDisplayName(locale)
 		val candidates = HashMap<String?, List<MangaChapter>>(3)

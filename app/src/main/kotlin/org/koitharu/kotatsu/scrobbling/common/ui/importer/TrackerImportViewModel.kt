@@ -25,7 +25,6 @@ import org.koitharu.kotatsu.alternatives.domain.AlternativeSourceScope
 import org.koitharu.kotatsu.alternatives.domain.AlternativesUseCase
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.model.FavouriteCategory
-import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.model.isTextSource
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.parser.MangaRepository
@@ -888,9 +887,10 @@ class TrackerImportViewModel @Inject constructor(
 				}
 			}
 		}
+		val contentFilter = settings.contentFilter
 		val filtered = raw.distinctBy { it.name }
 			.filter { src ->
-				(!settings.isNsfwContentDisabled || !src.isNsfw()) &&
+				contentFilter.accepts(src) &&
 					((wantBooks && src.isTextSource()) || (wantManga && !src.isTextSource()))
 			}
 		val snapshot = runCatchingCancellable { sourceRanker.snapshot() }.getOrNull()

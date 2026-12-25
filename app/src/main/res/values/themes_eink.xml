@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+	<!--
+		For e-ink screens. Surfaces are all the same white and are told apart by a line instead of a shade, there are no
+		shadows, no ripples and nothing moves when a window opens. The one grey is for what has to read as filled in while
+		it has text or an icon on it: a selected item, the empty part of a slider.
+	-->
+	<style name="ThemeOverlay.Kotatsu.EInk">
+		<item name="colorPrimary">@color/eink_ink</item>
+		<item name="colorOnPrimary">@color/eink_paper</item>
+		<item name="colorPrimaryContainer">@color/eink_ink</item>
+		<item name="colorOnPrimaryContainer">@color/eink_paper</item>
+		<item name="colorPrimaryDark">@color/eink_ink</item>
+		<item name="colorAccent">@color/eink_ink</item>
+		<item name="colorPrimaryInverse">@color/eink_paper</item>
+		<item name="colorSecondary">@color/eink_ink</item>
+		<item name="colorOnSecondary">@color/eink_paper</item>
+		<item name="colorSecondaryContainer">@color/eink_fill</item>
+		<item name="colorOnSecondaryContainer">@color/eink_ink</item>
+		<item name="colorTertiary">@color/eink_ink</item>
+		<item name="colorOnTertiary">@color/eink_paper</item>
+		<item name="colorTertiaryContainer">@color/eink_fill</item>
+		<item name="colorOnTertiaryContainer">@color/eink_ink</item>
+		<item name="colorError">@color/eink_ink</item>
+		<item name="colorOnError">@color/eink_paper</item>
+		<item name="colorErrorContainer">@color/eink_fill</item>
+		<item name="colorCurrentChapter">@color/eink_ink</item>
+		<item name="colorRating">@color/eink_ink</item>
+		<item name="colorOnErrorContainer">@color/eink_ink</item>
+		<item name="android:colorBackground">@color/eink_paper</item>
+		<item name="colorOnBackground">@color/eink_ink</item>
+		<item name="colorBackgroundFloating">@color/eink_paper</item>
+		<item name="colorSurface">@color/eink_paper</item>
+		<item name="colorOnSurface">@color/eink_ink</item>
+		<item name="colorSurfaceVariant">@color/eink_fill</item>
+		<item name="colorOnSurfaceVariant">@color/eink_ink</item>
+		<item name="colorSurfaceInverse">@color/eink_ink</item>
+		<item name="colorOnSurfaceInverse">@color/eink_paper</item>
+		<item name="colorOutline">@color/eink_ink</item>
+		<item name="colorOutlineVariant">@color/eink_line</item>
+		<item name="colorPrimaryFixed">@color/eink_fill</item>
+		<item name="colorOnPrimaryFixed">@color/eink_ink</item>
+		<item name="colorPrimaryFixedDim">@color/eink_fill</item>
+		<item name="colorOnPrimaryFixedVariant">@color/eink_ink</item>
+		<item name="colorSecondaryFixed">@color/eink_fill</item>
+		<item name="colorOnSecondaryFixed">@color/eink_ink</item>
+		<item name="colorSecondaryFixedDim">@color/eink_fill</item>
+		<item name="colorOnSecondaryFixedVariant">@color/eink_ink</item>
+		<item name="colorTertiaryFixed">@color/eink_fill</item>
+		<item name="colorOnTertiaryFixed">@color/eink_ink</item>
+		<item name="colorTertiaryFixedDim">@color/eink_fill</item>
+		<item name="colorOnTertiaryFixedVariant">@color/eink_ink</item>
+		<item name="colorSurfaceDim">@color/eink_paper</item>
+		<item name="colorSurfaceBright">@color/eink_paper</item>
+		<item name="colorSurfaceContainerLowest">@color/eink_paper</item>
+		<item name="colorSurfaceContainerLow">@color/eink_paper</item>
+		<item name="colorSurfaceContainer">@color/eink_paper</item>
+		<item name="colorSurfaceContainerHigh">@color/eink_paper</item>
+		<item name="colorSurfaceContainerHighest">@color/eink_paper</item>
+
+		<!-- Material has its own dark greys for these, with a tint of purple, whatever the colours above are -->
+		<item name="android:textColorPrimary">@color/eink_text</item>
+		<item name="android:textColorSecondary">@color/eink_text</item>
+		<item name="android:textColorTertiary">@color/eink_text</item>
+		<item name="android:textColorPrimaryDisableOnly">@color/eink_text</item>
+		<item name="android:textColorAlertDialogListItem">@color/eink_text</item>
+		<item name="android:textColorHint">@color/eink_line</item>
+		<item name="colorControlNormal">@color/eink_text</item>
+		<item name="android:colorControlNormal">@color/eink_text</item>
+
+		<item name="android:windowBackground">@color/eink_paper</item>
+		<item name="android:navigationBarColor">@color/eink_paper</item>
+		<item name="android:windowAnimationStyle">@style/Animation.Kotatsu.None</item>
+		<item name="colorControlHighlight">@android:color/transparent</item>
+		<item name="android:colorControlHighlight">@android:color/transparent</item>
+		<item name="elevationOverlayEnabled">false</item>
+		<item name="surfaceStrokeWidth">1dp</item>
+
+		<item name="recyclerViewStyle">@style/Widget.Kotatsu.RecyclerView.EInk</item>
+		<item name="nestedScrollViewStyle">@style/Widget.Kotatsu.NestedScrollView.EInk</item>
+		<item name="materialCardViewStyle">@style/Widget.Material3.CardView.Outlined</item>
+		<item name="materialSearchBarStyle">@style/Widget.Kotatsu.SearchBar.EInk</item>
+		<item name="bottomNavigationStyle">@style/Widget.Kotatsu.BottomNavigationView.EInk</item>
+		<item name="floatingActionButtonStyle">@style/Widget.Kotatsu.FloatingActionButton.EInk</item>
+		<item name="extendedFloatingActionButtonStyle">@style/Widget.Kotatsu.ExtendedFab.EInk</item>
+		<item name="circularProgressIndicatorStyle">@style/Widget.Kotatsu.CircularProgressIndicator.EInk</item>
+		<item name="popupMenuBackground">@drawable/bg_popup_eink</item>
+		<item name="popupMenuStyle">@style/Widget.Kotatsu.PopupMenu.EInk</item>
+		<item name="actionOverflowMenuStyle">@style/Widget.Kotatsu.PopupMenu.Overflow.EInk</item>
+		<item name="listPopupWindowStyle">@style/Widget.Kotatsu.PopupMenu.ListPopupWindow.EInk</item>
+		<item name="alertDialogTheme">@style/ThemeOverlay.Kotatsu.AlertDialog.EInk</item>
+		<item name="android:alertDialogTheme">@style/ThemeOverlay.Kotatsu.AlertDialog.EInk</item>
+		<item name="materialAlertDialogTheme">@style/ThemeOverlay.Kotatsu.MaterialAlertDialog.EInk</item>
+		<item name="bottomSheetDialogTheme">@style/ThemeOverlay.Kotatsu.BottomSheetDialog.EInk</item>
+		<item name="sideSheetDialogTheme">@style/ThemeOverlay.Kotatsu.SideSheetDialog.EInk</item>
+	</style>
+
+	<style name="Animation.Kotatsu.None" parent="">
+		<item name="android:windowEnterAnimation">@null</item>
+		<item name="android:windowExitAnimation">@null</item>
+		<item name="android:activityOpenEnterAnimation">@null</item>
+		<item name="android:activityOpenExitAnimation">@null</item>
+		<item name="android:activityCloseEnterAnimation">@null</item>
+		<item name="android:activityCloseExitAnimation">@null</item>
+		<item name="android:taskOpenEnterAnimation">@null</item>
+		<item name="android:taskOpenExitAnimation">@null</item>
+		<item name="android:taskCloseEnterAnimation">@null</item>
+		<item name="android:taskCloseExitAnimation">@null</item>
+		<item name="android:taskToFrontEnterAnimation">@null</item>
+		<item name="android:taskToFrontExitAnimation">@null</item>
+		<item name="android:taskToBackEnterAnimation">@null</item>
+		<item name="android:taskToBackExitAnimation">@null</item>
+	</style>
+
+	<style name="Widget.Kotatsu.RecyclerView.EInk">
+		<item name="android:overScrollMode">never</item>
+	</style>
+
+	<style name="Widget.Kotatsu.NestedScrollView.EInk" parent="">
+		<item name="android:overScrollMode">never</item>
+	</style>
+
+	<style name="Widget.Kotatsu.SearchBar.EInk" parent="Widget.Material3.SearchBar">
+		<item name="elevation">0dp</item>
+		<item name="strokeWidth">1dp</item>
+		<item name="strokeColor">?attr/colorOutline</item>
+	</style>
+
+	<style name="Widget.Kotatsu.BottomNavigationView.EInk" parent="Widget.Material3.BottomNavigationView">
+		<item name="android:background">@drawable/bg_nav_eink</item>
+		<item name="elevation">0dp</item>
+	</style>
+
+	<style name="Widget.Kotatsu.FloatingActionButton.EInk" parent="Widget.Material3.FloatingActionButton.Primary">
+		<item name="elevation">0dp</item>
+		<item name="hoveredFocusedTranslationZ">0dp</item>
+		<item name="pressedTranslationZ">0dp</item>
+	</style>
+
+	<style name="Widget.Kotatsu.ExtendedFab.EInk" parent="Widget.Material3.ExtendedFloatingActionButton.Primary">
+		<item name="elevation">0dp</item>
+		<item name="android:stateListAnimator">@null</item>
+	</style>
+
+	<!-- The indicator does not turn, so the ring behind it is what says that something is loading. -->
+	<style name="Widget.Kotatsu.CircularProgressIndicator.EInk">
+		<item name="trackColor">@color/eink_fill</item>
+		<item name="indeterminateTrackVisible">true</item>
+	</style>
+
+	<style name="Widget.Kotatsu.PopupMenu.EInk" parent="Widget.Material3.PopupMenu">
+		<item name="android:popupElevation">0dp</item>
+	</style>
+
+	<style name="Widget.Kotatsu.PopupMenu.Overflow.EInk" parent="Widget.Material3.PopupMenu.Overflow">
+		<item name="android:popupElevation">0dp</item>
+	</style>
+
+	<style name="Widget.Kotatsu.PopupMenu.ListPopupWindow.EInk" parent="Widget.Material3.PopupMenu.ListPopupWindow">
+		<item name="android:popupElevation">0dp</item>
+	</style>
+
+	<style name="ThemeOverlay.Kotatsu.AlertDialog.EInk">
+		<item name="android:windowAnimationStyle">@style/Animation.Kotatsu.None</item>
+		<item name="android:windowElevation">0dp</item>
+	</style>
+
+	<style name="ThemeOverlay.Kotatsu.MaterialAlertDialog.EInk" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+		<item name="android:windowAnimationStyle">@style/Animation.Kotatsu.None</item>
+		<item name="android:windowElevation">0dp</item>
+	</style>
+
+	<!-- Dimming the page behind a sheet would redraw the whole screen twice. The sheet has a line around it instead. -->
+	<style name="ThemeOverlay.Kotatsu.BottomSheetDialog.EInk">
+		<item name="android:windowAnimationStyle">@style/Animation.Kotatsu.None</item>
+		<item name="android:backgroundDimEnabled">false</item>
+	</style>
+
+	<style name="ThemeOverlay.Kotatsu.SideSheetDialog.EInk">
+		<item name="android:windowAnimationStyle">@style/Animation.Kotatsu.None</item>
+		<item name="android:backgroundDimEnabled">false</item>
+	</style>
+
+</resources>

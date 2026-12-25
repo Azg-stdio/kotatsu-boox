@@ -101,6 +101,9 @@
 		<item name="dotIndicatorStyle">@style/Widget.Kotatsu.DotIndicator</item>
 		<item name="badgeViewStyle">@style/Widget.Kotatsu.BadgeView</item>
 		<item name="coverImageViewStyle">@style/Widget.Kotatsu.ImageView.Cover</item>
+		<item name="surfaceStrokeWidth">0dp</item>
+		<item name="colorCurrentChapter">@color/common_green</item>
+		<item name="colorRating">@color/common_yellow</item>
 	</style>
 
 	<!--== Default Theme ==-->

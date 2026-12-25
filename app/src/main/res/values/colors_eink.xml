@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- E-ink: black on white with one neutral grey, so nothing depends on telling two tints apart. -->
+	<color name="eink_ink">#000000</color>
+	<color name="eink_paper">#FFFFFF</color>
+	<color name="eink_fill">#D6D6D6</color>
+	<color name="eink_line">#555555</color>
+</resources>

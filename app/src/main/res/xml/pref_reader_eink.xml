@@ -3,6 +3,20 @@
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	android:title="@string/e_ink">
+
+	<SwitchPreferenceCompat
+		android:defaultValue="true"
+		android:icon="@drawable/ic_book_page"
+		android:key="eink_mode"
+		android:summary="@string/eink_mode_summary"
+		android:title="@string/eink_mode" />
+
+	<ListPreference
+		android:icon="@drawable/ic_appearance"
+		android:key="eink_contrast"
+		android:persistent="false"
+		android:title="@string/eink_contrast" />
+
 	<SwitchPreferenceCompat
 		android:defaultValue="false"
 		android:icon="@drawable/ic_flash"
@@ -37,5 +51,12 @@
 		android:key="eink_flash_color"
 		android:title="@string/flash_with"
 		app:useSimpleSummaryProvider="true" />
+
+	<Preference
+		android:icon="@drawable/ic_revert"
+		android:key="eink_defaults"
+		android:persistent="false"
+		android:summary="@string/eink_defaults_summary"
+		android:title="@string/eink_defaults" />
 
 </PreferenceScreen>

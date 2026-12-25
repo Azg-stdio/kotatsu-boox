@@ -69,6 +69,7 @@ import org.koitharu.kotatsu.favourites.ui.categories.FavouriteCategoriesActivity
 import org.koitharu.kotatsu.favourites.ui.categories.edit.FavouritesCategoryEditActivity
 import org.koitharu.kotatsu.favourites.ui.categories.select.FavoriteDialog
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
+import org.koitharu.kotatsu.filter.ui.content.ContentFilterSheet
 import org.koitharu.kotatsu.filter.ui.sheet.FilterSheetFragment
 import org.koitharu.kotatsu.filter.ui.tags.TagsCatalogSheet
 import org.koitharu.kotatsu.history.ui.HistoryActivity
@@ -576,6 +577,10 @@ class AppRouter private constructor(
         ReaderConfigSheet().withArgs(1) {
             putInt(KEY_READER_MODE, mode.id)
         }.showDistinct()
+    }
+
+    fun showContentFilterSheet() {
+        ContentFilterSheet().showDistinct()
     }
 
     fun showWelcomeSheet() {

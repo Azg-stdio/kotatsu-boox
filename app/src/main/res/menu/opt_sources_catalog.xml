@@ -10,4 +10,10 @@
 		app:actionViewClass="androidx.appcompat.widget.SearchView"
 		app:showAsAction="ifRoom|collapseActionView" />
 
+	<item
+		android:id="@+id/action_content_filters"
+		android:icon="@drawable/ic_filter_menu"
+		android:title="@string/content_filters"
+		app:showAsAction="ifRoom" />
+
 </menu>

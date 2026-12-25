@@ -17,9 +17,8 @@
 		app:showAsAction="ifRoom|collapseActionView" />
 
 	<item
-		android:id="@+id/action_no_nsfw"
-		android:checkable="true"
-		android:title="@string/disable_nsfw"
+		android:id="@+id/action_content_filters"
+		android:title="@string/content_filters"
 		app:showAsAction="never" />
 
 	<item

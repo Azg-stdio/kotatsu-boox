@@ -30,6 +30,7 @@ import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.parser.bundle.ActiveParsers
 import org.koitharu.kotatsu.core.parser.external.ExternalMangaSource
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.ContentFilter
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.util.ReversibleHandle
 import org.koitharu.kotatsu.core.util.ext.flattenLatest
@@ -70,7 +71,7 @@ class MangaSourcesRepository @Inject constructor(
 	suspend fun getEnabledSources(): List<MangaSource> {
 		assimilateNewSources()
 		val order = settings.sourcesSortOrder
-		return dao.findAll(!settings.isAllSourcesEnabled, order).toSources(settings.isNsfwContentDisabled, order)
+		return dao.findAll(!settings.isAllSourcesEnabled, order).toSources(settings.contentFilter, order)
 			.let { enabled ->
 				val external = getExternalSources()
 				val list = ArrayList<MangaSourceInfo>(enabled.size + external.size)
@@ -82,15 +83,15 @@ class MangaSourcesRepository @Inject constructor(
 
 	suspend fun getPinnedSources(): Set<MangaSource> {
 		assimilateNewSources()
-		val skipNsfw = settings.isNsfwContentDisabled
+		val filter = settings.contentFilter
 		return dao.findAllPinned().mapNotNullToSet {
-			it.source.toMangaSourceOrNull()?.takeUnless { x -> skipNsfw && x.isNsfw() }
+			it.source.toMangaSourceOrNull()?.takeIf(filter::accepts)
 		}
 	}
 
 	suspend fun getTopSources(limit: Int): List<MangaSource> {
 		assimilateNewSources()
-		return dao.findLastUsed(limit).toSources(settings.isNsfwContentDisabled, null)
+		return dao.findLastUsed(limit).toSources(settings.contentFilter, null)
 	}
 
 	suspend fun getDisabledSources(): Set<MangaSource> {
@@ -98,7 +99,8 @@ class MangaSourcesRepository @Inject constructor(
 		if (settings.isAllSourcesEnabled) {
 			return emptySet()
 		}
-		val result = LinkedHashSet<MangaSource>(allMangaSources)
+		val filter = settings.contentFilter
+		val result = allMangaSources.filterTo(LinkedHashSet<MangaSource>()) { filter.accepts(it) }
 		val enabled = dao.findAllEnabledNames()
 		for (name in enabled) {
 			val source = name.toMangaSourceOrNull() ?: continue
@@ -125,7 +127,7 @@ class MangaSourcesRepository @Inject constructor(
 			entities.retainAll { it.addedIn == BuildConfig.VERSION_CODE }
 		}
 		val sources = entities.toSources(
-			skipNsfwSources = settings.isNsfwContentDisabled,
+			filter = settings.contentFilter,
 			sortOrder = sortOrder,
 		).run {
 			mapNotNullTo(ArrayList(size)) { it.mangaSource as? ParserMangaSource }
@@ -160,44 +162,42 @@ class MangaSourcesRepository @Inject constructor(
 
 	fun observeEnabledSourcesCount(): Flow<Int> {
 		return combine(
-			observeIsNsfwDisabled(),
+			settings.observeContentFilter(),
 			observeAllEnabled().flatMapLatest { isAllSourcesEnabled ->
 				dao.observeAll(!isAllSourcesEnabled, SourcesSortOrder.MANUAL)
 			},
 			observeParsers(),
-		) { skipNsfw, sources, _ ->
-			sources.count {
-				it.source.toMangaSourceOrNull()?.let { s -> !skipNsfw || !s.isNsfw() } == true
-			}
+		) { filter, sources, _ ->
+			sources.count { it.source.toMangaSourceOrNull()?.let(filter::accepts) == true }
 		}.distinctUntilChanged().onStart { assimilateNewSources() }
 	}
 
 	fun observeAvailableSourcesCount(): Flow<Int> {
 		return combine(
-			observeIsNsfwDisabled(),
+			settings.observeContentFilter(),
 			observeAllEnabled().flatMapLatest { isAllSourcesEnabled ->
 				dao.observeAll(!isAllSourcesEnabled, SourcesSortOrder.MANUAL)
 			},
 			observeParsers(),
-		) { skipNsfw, enabledSources, _ ->
+		) { filter, enabledSources, _ ->
 			val enabled = enabledSources.mapToSet { it.source }
 			allMangaSources.count { x ->
-				x.name !in enabled && (!skipNsfw || !x.isNsfw())
+				x.name !in enabled && filter.accepts(x)
 			}
 		}.distinctUntilChanged().onStart { assimilateNewSources() }
 	}
 
 	fun observeEnabledSources(): Flow<List<MangaSourceInfo>> = combine(
-		observeIsNsfwDisabled(),
+		settings.observeContentFilter(),
 		observeAllEnabled(),
 		observeSortOrder(),
 		observeParsers(),
-	) { skipNsfw, allEnabled, order, _ ->
+	) { filter, allEnabled, order, _ ->
 		// Re-emits when a score download lands, so the order and the flames update without waiting
 		// for the sources table to change. Local stats are left out on purpose: they change on every
 		// search, and the list reshuffling under the user's finger would be worse than slightly stale.
 		combine(dao.observeAll(!allEnabled, order), observeScoreUpdates()) { entities, _ -> entities }.map {
-			it.toSources(skipNsfw, order).sortedByScoreIfNeeded(order)
+			it.toSources(filter, order).sortedByScoreIfNeeded(order)
 		}
 	}.flattenLatest()
 		.onStart { assimilateNewSources() }
@@ -253,19 +253,19 @@ class MangaSourcesRepository @Inject constructor(
 		}
 	}
 
-	fun observeHasNewSources(): Flow<Boolean> = combine(observeIsNsfwDisabled(), observeParsers()) { skipNsfw, _ ->
-		val sources = dao.findAllFromVersion(BuildConfig.VERSION_CODE).toSources(skipNsfw, null)
+	fun observeHasNewSources(): Flow<Boolean> = combine(settings.observeContentFilter(), observeParsers()) { filter, _ ->
+		val sources = dao.findAllFromVersion(BuildConfig.VERSION_CODE).toSources(filter, null)
 		sources.isNotEmpty() && sources.size != allMangaSources.size
 	}.onStart { assimilateNewSources() }
 
 	fun observeHasNewSourcesForBadge(): Flow<Boolean> = combine(
 		settings.observeAsFlow(AppSettings.KEY_SOURCES_VERSION) { sourcesVersion },
-		observeIsNsfwDisabled(),
+		settings.observeContentFilter(),
 		settings.observeAsFlow(AppSettings.KEY_SOURCES_NEW_DOWNLOADED) { hasNewDownloadedSources },
 		observeParsers(),
-	) { version, skipNsfw, hasDownloaded, _ ->
+	) { version, filter, hasDownloaded, _ ->
 		if (version < BuildConfig.VERSION_CODE) {
-			val sources = dao.findAllFromVersion(version).toSources(skipNsfw, null)
+			val sources = dao.findAllFromVersion(version).toSources(filter, null)
 			sources.isNotEmpty()
 		} else {
 			hasDownloaded
@@ -416,14 +416,14 @@ class MangaSourcesRepository @Inject constructor(
 	}
 
 	private fun List<MangaSourceEntity>.toSources(
-		skipNsfwSources: Boolean,
+		filter: ContentFilter,
 		sortOrder: SourcesSortOrder?,
 	): MutableList<MangaSourceInfo> {
 		val isAllEnabled = settings.isAllSourcesEnabled
 		val result = ArrayList<MangaSourceInfo>(size)
 		for (entity in this) {
 			val source = entity.source.toMangaSourceOrNull() ?: continue
-			if (skipNsfwSources && source.isNsfw()) {
+			if (!filter.accepts(source)) {
 				continue
 			}
 			if (source in allMangaSources) {
@@ -437,7 +437,11 @@ class MangaSourcesRepository @Inject constructor(
 			}
 		}
 		if (sortOrder == SourcesSortOrder.ALPHABETIC) {
-			result.sortWith(compareBy<MangaSourceInfo> { !it.isPinned }.thenBy { it.getTitle(context) })
+			result.sortWith(
+				compareBy<MangaSourceInfo> { !it.isPinned }
+					.thenBy { filter.languageRank(it) }
+					.thenBy { it.getTitle(context) },
+			)
 		}
 		return result
 	}
@@ -450,9 +454,14 @@ class MangaSourcesRepository @Inject constructor(
 	 */
 	suspend fun sortForDisplay(sources: List<MangaSourceInfo>, order: SourcesSortOrder): List<MangaSourceInfo> =
 		when (order) {
-			SourcesSortOrder.ALPHABETIC -> sources.sortedWith(
-				compareBy<MangaSourceInfo> { !it.isPinned }.thenBy { it.getTitle(context) },
-			)
+			SourcesSortOrder.ALPHABETIC -> {
+				val filter = settings.contentFilter
+				sources.sortedWith(
+					compareBy<MangaSourceInfo> { !it.isPinned }
+						.thenBy { filter.languageRank(it) }
+						.thenBy { it.getTitle(context) },
+				)
+			}
 
 			else -> sources.sortedByScoreIfNeeded(order)
 		}
@@ -466,7 +475,8 @@ class MangaSourcesRepository @Inject constructor(
 	 * collide with this fork's).
 	 *
 	 * Pinned sources stay on top regardless: pinning is an explicit user choice and outranks anything
-	 * a score has to say. The really popular (flame-marked) sources come straight after them.
+	 * a score has to say. The rest go by language, the most wanted first, and within each the really popular
+	 * (flame-marked) sources come first.
 	 */
 	private suspend fun List<MangaSourceInfo>.sortedByScoreIfNeeded(
 		order: SourcesSortOrder?,
@@ -475,8 +485,10 @@ class MangaSourcesRepository @Inject constructor(
 		val ranker = sourceRanker ?: return this
 		val snapshot = runCatchingCancellable { ranker.snapshot() }.getOrNull() ?: return this
 		val ranks = associate { it.name to snapshot.rank(it.mangaSource) }
+		val filter = settings.contentFilter
 		return sortedWith(
 			compareBy<MangaSourceInfo> { !it.isPinned }
+				.thenBy { filter.languageRank(it) }
 				.thenByDescending { ranks.getValue(it.name).isHot }
 				.thenByDescending { ranks.getValue(it.name).composite },
 		)
@@ -485,10 +497,6 @@ class MangaSourcesRepository @Inject constructor(
 	/** Emits once at start and again whenever downloaded community scores change. */
 	fun observeScoreUpdates(): Flow<Unit> =
 		sourceRanker?.observeScores()?.map { } ?: flowOf(Unit)
-
-	private fun observeIsNsfwDisabled() = settings.observeAsFlow(AppSettings.KEY_DISABLE_NSFW) {
-		isNsfwContentDisabled
-	}
 
 	private fun observeSortOrder() = settings.observeAsFlow(AppSettings.KEY_SOURCES_ORDER) {
 		sourcesSortOrder

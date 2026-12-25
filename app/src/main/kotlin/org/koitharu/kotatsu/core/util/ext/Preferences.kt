@@ -66,6 +66,7 @@ fun SharedPreferences.Editor.putAll(values: Map<String, *>) {
 			is Double -> putFloat(e.key, v.toFloat())
 			is String -> putString(e.key, v)
 			is JSONArray -> putStringSet(e.key, v.toStringSet())
+			is Set<*> -> putStringSet(e.key, v.mapNotNullTo(HashSet(v.size)) { it?.toString() })
 		}
 	}
 }

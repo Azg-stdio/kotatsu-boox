@@ -8,6 +8,10 @@ import android.content.ContentResolver
 import android.content.ContentResolver.SYNC_OBSERVER_TYPE_ACTIVE
 import android.content.Context
 import android.os.Bundle
+import android.os.SystemClock
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.room.InvalidationTracker
 import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -160,6 +164,33 @@ class SyncController @Inject constructor(
 		awaitClose { ContentResolver.removeStatusChangeListener(handle) }
 	}
 
+	/**
+	 * Gets what was read on another device as soon as this one is picked up, instead of at the next periodic sync: an
+	 * e-reader is asleep most of the time, and has had no chance to run any.
+	 */
+	fun syncOnAppOpen() {
+		ProcessLifecycleOwner.get().lifecycle.addObserver(
+			object : DefaultLifecycleObserver {
+
+				private var lastRequestedAt = 0L
+
+				override fun onStart(owner: LifecycleOwner) {
+					val now = SystemClock.elapsedRealtime()
+					if (lastRequestedAt != 0L && now - lastRequestedAt < APP_OPEN_SYNC_INTERVAL) {
+						return
+					}
+					lastRequestedAt = now
+					processLifecycleScope.launch(Dispatchers.Default) {
+						// With no account there is nothing to get, and a full sync would tidy up the database instead
+						if (peekAccount() != null) {
+							requestFullSync()
+						}
+					}
+				}
+			},
+		)
+	}
+
 	suspend fun requestFullSync() = withContext(Dispatchers.Default) {
 		requestSyncImpl(favourites = true, history = true)
 	}
@@ -226,6 +257,8 @@ class SyncController @Inject constructor(
 	}
 
 	companion object {
+
+		private val APP_OPEN_SYNC_INTERVAL = TimeUnit.MINUTES.toMillis(5)
 
 		@JvmStatic
 		fun setLastSync(context: Context, account: Account, authority: String, time: Long) {

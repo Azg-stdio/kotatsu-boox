@@ -1,16 +1,17 @@
 package org.koitharu.kotatsu.settings.sources.catalog
 
-import android.app.Activity
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.MenuProvider
+import androidx.fragment.app.FragmentActivity
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 
 class SourcesCatalogMenuProvider(
-	private val activity: Activity,
+	private val activity: FragmentActivity,
 	private val viewModel: SourcesCatalogViewModel,
 	private val expandListener: MenuItem.OnActionExpandListener,
 ) : MenuProvider,
@@ -27,7 +28,14 @@ class SourcesCatalogMenuProvider(
 		searchView.queryHint = searchMenuItem.title
 	}
 
-	override fun onMenuItemSelected(menuItem: MenuItem): Boolean = false
+	override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
+		R.id.action_content_filters -> {
+			activity.router.showContentFilterSheet()
+			true
+		}
+
+		else -> false
+	}
 
 	override fun onMenuItemActionExpand(item: MenuItem): Boolean {
 		(activity as? AppBarOwner)?.appBar?.setExpanded(true, true)

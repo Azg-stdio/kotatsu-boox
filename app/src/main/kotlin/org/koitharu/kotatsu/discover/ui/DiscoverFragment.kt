@@ -305,6 +305,11 @@ class DiscoverFragment :
 				true
 			}
 
+			R.id.action_content_filters -> {
+				router.showContentFilterSheet()
+				true
+			}
+
 			R.id.action_grid_size -> {
 				showGridSizeDialog()
 				true

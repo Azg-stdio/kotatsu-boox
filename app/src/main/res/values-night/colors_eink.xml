@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<color name="eink_ink">#FFFFFF</color>
+	<color name="eink_paper">#000000</color>
+	<color name="eink_fill">#3A3A3A</color>
+	<color name="eink_line">#AAAAAA</color>
+</resources>

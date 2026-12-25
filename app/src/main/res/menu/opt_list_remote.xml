@@ -18,6 +18,12 @@
 		app:showAsAction="never" />
 
 	<item
+		android:id="@+id/action_content_filters"
+		android:orderInCategory="35"
+		android:title="@string/content_filters"
+		app:showAsAction="never" />
+
+	<item
 		android:id="@+id/action_filter_reset"
 		android:orderInCategory="30"
 		android:title="@string/reset_filter"

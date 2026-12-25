@@ -240,12 +240,6 @@
 			android:summary="@string/reader_multitask_summary"
 			android:title="@string/reader_multitask" />
 
-		<PreferenceScreen
-			android:fragment="org.koitharu.kotatsu.settings.EInkSettingsFragment"
-			android:icon="@drawable/ic_flash"
-			android:key="eink"
-			android:title="@string/e_ink" />
-
 	</PreferenceCategory>
 
 </PreferenceScreen>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="content_filters">Filtros de contenido</string>
+	<string name="content_filters_summary">Idiomas, títulos sin capítulos, contenido para adultos</string>
+	<string name="content_filters_languages_hint">Se busca en el orden en que los toques. Si no eliges ninguno, se muestran todos los idiomas.</string>
+	<string name="block_adult_content">Bloquear contenido para adultos</string>
+	<string name="block_adult_content_summary">Oculta las fuentes y los títulos para adultos en toda la aplicación</string>
+	<string name="hide_empty_manga">Ocultar títulos sin capítulos</string>
+	<string name="hide_empty_manga_summary">Cada título nuevo se comprueba una vez, así que las listas tardan un poco más la primera vez</string>
+	<string name="text_hidden_by_content_filters">Los filtros de contenido ocultan todo lo que se encontró aquí, por ejemplo los títulos sin capítulos.</string>
+
+	<string name="theme_name_eink">Tinta electrónica</string>
+	<string name="eink_mode">Modo de tinta electrónica</string>
+	<string name="eink_mode_summary">Sin animaciones. Los botones de página avanzan una pantalla completa en cualquier lista.</string>
+	<string name="eink_contrast">Contraste de las páginas</string>
+	<string name="eink_contrast_custom">Personalizado</string>
+	<string name="eink_contrast_original">Como el original</string>
+	<string name="eink_contrast_grayscale">Escala de grises</string>
+	<string name="eink_contrast_crisp">Nítido</string>
+	<string name="eink_contrast_strong">Fuerte, para escaneos desvaídos</string>
+	<string name="eink_contrast_bright">Claro, para páginas oscuras</string>
+	<string name="eink_defaults">Restaurar los ajustes de tinta electrónica</string>
+	<string name="eink_defaults_summary">El tema, el contraste, los márgenes, el paso de página y la pantalla principal vuelven a estar como al instalar la aplicación</string>
+	<string name="eink_defaults_applied">Ajustes de tinta electrónica restaurados</string>
+</resources>

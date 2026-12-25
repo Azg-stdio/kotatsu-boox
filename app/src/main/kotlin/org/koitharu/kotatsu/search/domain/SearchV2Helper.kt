@@ -30,7 +30,7 @@ class SearchV2Helper @AssistedInject constructor(
 ) {
 
 	suspend operator fun invoke(query: String, kind: SearchKind): SearchResults? {
-		if (settings.isNsfwContentDisabled && source.isNsfw()) {
+		if (!settings.contentFilter.accepts(source)) {
 			return null
 		}
 		val repository = mangaRepositoryFactory.create(source)

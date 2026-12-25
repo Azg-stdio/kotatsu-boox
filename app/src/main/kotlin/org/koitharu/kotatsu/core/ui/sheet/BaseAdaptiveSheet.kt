@@ -22,13 +22,17 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.viewbinding.ViewBinding
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.sidesheet.SideSheetDialog
 import dagger.hilt.android.EntryPointAccessors
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.eink.EInkMode
+import org.koitharu.kotatsu.core.eink.ScreenPager
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.BaseActivityEntryPoint
 import org.koitharu.kotatsu.core.ui.util.ActionModeDelegate
+import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import com.google.android.material.R as materialR
 
 abstract class BaseAdaptiveSheet<B : ViewBinding> : AppCompatDialogFragment(),
@@ -98,10 +102,29 @@ abstract class BaseAdaptiveSheet<B : ViewBinding> : AppCompatDialogFragment(),
 		} else {
 			BottomSheetDialogImpl(context, theme)
 		}
+		if (EInkMode.isActive) {
+			dialog.setUpForEInk()
+		}
 		actionModeDelegate = ActionModeDelegate().also {
 			dialog.onBackPressedDispatcher.addCallback(it)
 		}
 		return dialog
+	}
+
+	private fun Dialog.setUpForEInk() {
+		setOnKeyListener { _, _, event ->
+			val root = this@BaseAdaptiveSheet.view
+			val isVolumeUsed = (activity as? BaseActivity<*>)?.isPagingWithVolumeKeys == true
+			root != null && ScreenPager.dispatchKeyEvent(root, event, isVolumeUsed)
+		}
+		setOnShowListener {
+			// With no shade behind it a sheet is told from the page by its edge
+			val background = findViewById<View>(materialR.id.design_bottom_sheet)?.background as? MaterialShapeDrawable
+			background?.setStroke(
+				resources.getDimension(R.dimen.eink_sheet_stroke),
+				context.getThemeColor(materialR.attr.colorOutline),
+			)
+		}
 	}
 
 	@CallSuper

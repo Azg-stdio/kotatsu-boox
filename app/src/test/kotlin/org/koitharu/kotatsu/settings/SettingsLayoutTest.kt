@@ -78,16 +78,19 @@ class SettingsLayoutTest {
 	}
 
 	@Test
-	fun `the first screen has four headings and thirteen entries`() {
+	fun `the first screen has four headings and fourteen entries`() {
 		val root = entries.filter { it.file == "pref_root.xml" }
 		assertEquals(4, root.count { it.element.tagName == "PreferenceCategory" })
-		assertEquals(13, root.count { it.isLink })
+		assertEquals(14, root.count { it.isLink })
 		assertTrue(root.filter { it.isLink }.all { (it.element.parentNode as Element).tagName == "PreferenceCategory" })
 	}
 
 	private companion object {
 
-		/** What the screens held before they were reorganised, less the links between them. */
+		/**
+		 * What the screens held before they were reorganised, less the links between them, and what this fork adds.
+		 * Blocking adult content (no_nsfw) is one of the content filters, a sheet of its own.
+		 */
 		val EVERY_SETTING = setOf(
 			"app_version", "updates_unstable", "changelog", "about_help", "about_github", "about_app_translation",
 			"about_discord", "sponsor",
@@ -112,17 +115,17 @@ class SettingsLayoutTest {
 			"webtoon_gaps", "reader_controls", "reader_tap_actions", "reader_taps_ltr", "reader_volume_buttons",
 			"reader_navigation_inverted", "reader_animation2", "webtoon_pull_gesture", "reader_erase_gesture",
 			"hidden_images", "enhanced_colors", "reader_optimize", "reader_crop", "eink_flash", "eink_flash_duration",
-			"eink_flash_every", "eink_flash_color", "reader_fullscreen", "reader_orientation", "reader_screen_on",
+			"eink_flash_every", "eink_flash_color", "eink_mode", "eink_contrast", "eink_defaults", "reader_fullscreen", "reader_orientation", "reader_screen_on",
 			"reader_multitask", "reader_bar", "reader_bar_transparent", "reader_chapter_toast", "reader_background",
 			"pages_numbers",
 			"sync_settings", "community", "suggestions", "related_manga", "stats_on", "reading_time", "anilist",
 			"kitsu", "mal", "shikimori",
-			"sources_sort_order", "sources_grid", "remote_sources", "sources_enabled_all", "sources_catalog", "no_nsfw",
+			"sources_sort_order", "sources_grid", "remote_sources", "sources_enabled_all", "sources_catalog",
 			"incognito_nsfw", "mirror_switching", "handle_links",
 			"suggestions_wifi", "suggestions_disabled_sources", "suggestions_exclude_tags", "suggestions_exclude_nsfw",
 			"track_warning", "sync", "sync_period", "host", "logout",
 			"tracker_enabled", "tracker_wifi", "tracker_freq", "track_sources", "track_categories", "tracker_no_nsfw",
-			"tracker_download", "tracker_debug",
+			"tracker_download", "tracker_debug", "content_filters",
 		)
 	}
 }

@@ -11,6 +11,7 @@ import org.koitharu.kotatsu.discover.data.DiscoverDismissals
 import org.koitharu.kotatsu.discover.data.DismissedIndex
 import org.koitharu.kotatsu.discover.domain.DiscoverRanking
 import org.koitharu.kotatsu.discover.domain.ReaderProfiles
+import org.koitharu.kotatsu.emptymanga.domain.EmptyMangaFilter
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.SortOrder
@@ -44,9 +45,16 @@ class RelatedMangaUseCase @Inject constructor(
 	private val profiles: ReaderProfiles,
 	private val dismissals: DiscoverDismissals,
 	private val networkState: NetworkState,
+	private val emptyMangaFilter: EmptyMangaFilter,
 ) {
 
 	suspend operator fun invoke(seed: Manga): List<Manga>? {
+		val filter = settings.contentFilter
+		val related = findRelated(seed)?.filter { filter.accepts(it.source) } ?: return null
+		return emptyMangaFilter.filter(related).ifEmpty { null }
+	}
+
+	private suspend fun findRelated(seed: Manga): List<Manga>? {
 		val excludeNsfw = settings.isNsfwContentDisabled
 		// What the reader passed on is not offered here either, and counts against its genres
 		val dismissed = runCatchingCancellable { dismissals.get() }.getOrDefault(DismissedIndex.EMPTY)

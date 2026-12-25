@@ -22,6 +22,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.discover.data.DiscoverCache
 import org.koitharu.kotatsu.discover.data.DiscoverDismissals
+import org.koitharu.kotatsu.emptymanga.domain.EmptyMangaFilter
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.parsers.model.ContentType
@@ -71,6 +72,7 @@ class DiscoverRepository @Inject constructor(
 	private val profiles: ReaderProfiles,
 	private val dismissals: DiscoverDismissals,
 	private val textReaders: TextReaders,
+	private val emptyMangaFilter: EmptyMangaFilter,
 ) {
 
 	/** Every row asks the same few sites, which should not see that as a burst. */
@@ -81,7 +83,7 @@ class DiscoverRepository @Inject constructor(
 
 	private val sourcesLock = Mutex()
 
-	/** The sources to ask, for each type picked on the screen (none picked is the empty name). */
+	/** The sources to ask, for each type picked on the screen (none picked is the empty name) and content filter. */
 	private val sources = ConcurrentHashMap<String, Timed<List<MangaSource>>>()
 
 	private val blacklist: TagsBlacklist
@@ -326,7 +328,7 @@ class DiscoverRepository @Inject constructor(
 		val cached = cache.get(key)
 		val isFresh = cached != null && System.currentTimeMillis() - cached.savedAt < maxAgeMs
 		if (cached != null) {
-			emit(DiscoverSection(cached.manga.applyReaderFilters(), isFinal = isFresh && !force))
+			emit(DiscoverSection(cached.manga.applyReaderFilters().withChapters(), isFinal = isFresh && !force))
 		}
 		if (isFresh && !force) {
 			return@flow
@@ -343,26 +345,29 @@ class DiscoverRepository @Inject constructor(
 			}
 			for (partial in partials) {
 				if (showPartial) {
-					emit(DiscoverSection(partial.applyReaderFilters().take(MAX_TOP), isFinal = false))
+					emit(DiscoverSection(partial.applyReaderFilters().take(MAX_TOP).withChapters(), isFinal = false))
 				}
 			}
 			job.await()
 		}
 		if (result.isNotEmpty()) {
 			cache.put(key, result)
-			emit(DiscoverSection(result.applyReaderFilters(), isFinal = true))
+			emit(DiscoverSection(result.applyReaderFilters().withChapters(), isFinal = true))
 		} else {
-			emit(DiscoverSection(cached?.manga?.applyReaderFilters().orEmpty(), isFinal = true))
+			emit(DiscoverSection(cached?.manga?.applyReaderFilters()?.withChapters().orEmpty(), isFinal = true))
 		}
 	}
 
 	/** Applied on the way out, not when saved: changing these settings takes effect without a refetch. */
 	private fun List<Manga>.applyReaderFilters(): List<Manga> {
 		val tagsBlacklist = blacklist
+		val filter = settings.contentFilter
 		return filter { manga ->
-			!DiscoverRanking.isAdult(manga) && !manga.source.isNsfw() && manga !in tagsBlacklist
+			!DiscoverRanking.isAdult(manga) && !manga.source.isNsfw() && manga !in tagsBlacklist && filter.accepts(manga.source)
 		}
 	}
+
+	private suspend fun List<Manga>.withChapters(): List<Manga> = emptyMangaFilter.filter(this)
 
 	/**
 	 * The whole of one window's chart, kept briefly: asking once and narrowing it down here makes every filter
@@ -561,7 +566,8 @@ class DiscoverRepository @Inject constructor(
 	 * sources are among them only for a reader who reads novels and books, and are all there is for their own chips.
 	 */
 	private suspend fun chartSources(type: ContentType?): List<MangaSource> = sourcesLock.withLock {
-		val key = type?.name.orEmpty()
+		// Which sources are enabled depends on the filter, and it may have changed since
+		val key = "${type?.name.orEmpty()}:${settings.contentFilter}"
 		sources[key]?.takeIf { it.isYoungerThan(SOURCES_MAX_AGE_MS) }?.value?.let { return it }
 		val readsText = readsText()
 		val enabled = sourcesRepository.getEnabledSources().filter {

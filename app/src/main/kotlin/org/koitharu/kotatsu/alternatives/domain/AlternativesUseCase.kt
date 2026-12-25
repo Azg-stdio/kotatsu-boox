@@ -9,7 +9,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.koitharu.kotatsu.core.model.getLocale
-import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.parser.ParserMangaRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -101,11 +100,10 @@ class AlternativesUseCase @Inject constructor(
 									loadDetails = false,
 								).collect { candidate ->
 									launch {
-										send(
-											AlternativeSearchEvent.Result(
-												if (loadDetails) loadDetails(candidate) else candidate,
-											),
-										)
+										val result = if (loadDetails) loadDetails(candidate) else candidate
+										if (!result.isHiddenAsEmpty()) {
+											send(AlternativeSearchEvent.Result(result))
+										}
 									}
 								}
 							}
@@ -140,7 +138,7 @@ class AlternativesUseCase @Inject constructor(
 		val candidates = sources.asSequence()
 			.distinctBy(MangaSource::name)
 			.filter { it.name != ref.name }
-			.filterNot { settings.isNsfwContentDisabled && it.isNsfw() }
+			.filter(settings.contentFilter::accepts)
 			.filter { !sameLanguageOnly || it.hasSameLanguageAs(ref) }
 			.filter { !sameContentTypeOnly || it.hasSameContentTypeAs(ref) }
 			.toList()
@@ -168,7 +166,7 @@ class AlternativesUseCase @Inject constructor(
 		sameLanguageOnly: Boolean = false,
 	): AlternativeSourceScopeOptions {
 		fun MangaSource.isCandidate() = name != ref.name &&
-			(!settings.isNsfwContentDisabled || !isNsfw()) &&
+			settings.contentFilter.accepts(this) &&
 			(!sameLanguageOnly || hasSameLanguageAs(ref))
 
 		// A preset with nothing searchable for this manga would only ever produce an empty screen.
@@ -238,7 +236,10 @@ class AlternativesUseCase @Inject constructor(
 						if (m.id != manga.id) {
 							if (loadDetails) {
 								launch {
-									send(loadDetails(m))
+									val result = loadDetails(m)
+									if (!result.isHiddenAsEmpty()) {
+										send(result)
+									}
 								}
 							} else {
 								send(m)
@@ -249,6 +250,9 @@ class AlternativesUseCase @Inject constructor(
 			}
 		}
 	}
+
+	/** With no chapters there is nothing to move to. Not known to have none is not the same. */
+	private fun Manga.isHiddenAsEmpty(): Boolean = settings.isEmptyMangaHidden && chapters?.isEmpty() == true
 
 	private suspend fun loadDetails(manga: Manga): Manga {
 		val detailsResult = runCatchingCancellable {

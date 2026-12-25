@@ -13,6 +13,7 @@ enum class ColorScheme(
 	@StringRes val titleResId: Int,
 ) {
 
+	EINK(R.style.ThemeOverlay_Kotatsu_EInk, R.string.theme_name_eink),
 	DEFAULT(R.style.ThemeOverlay_Kotatsu_Totoro, R.string.theme_name_totoro),
 	MONET(R.style.ThemeOverlay_Kotatsu_Monet, R.string.theme_name_dynamic),
 	EXPRESSIVE(R.style.ThemeOverlay_Kotatsu_Expressive, R.string.theme_name_expressive),

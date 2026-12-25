@@ -34,6 +34,7 @@ class RootSettingsFragment : BasePreferenceFragment(0) {
 		addPreferencesFromResource(R.xml.pref_root)
 		addPreferencesFromResource(R.xml.pref_root_debug)
 		bindPreferenceSummary("reader", R.string.read_mode, R.string.scale_mode, R.string.switch_pages)
+		bindPreferenceSummary("eink", R.string.eink_mode, R.string.eink_contrast, R.string.flash_on_page_change)
 		bindPreferenceSummary("appearance", R.string.theme, R.string.list_mode, R.string.language)
 		bindPreferenceSummary("tracker", R.string.frequency_of_check, R.string.track_sources)
 		bindPreferenceSummary("downloads", R.string.manga_save_location, R.string.storage_usage, R.string.data_removal)
@@ -80,6 +81,11 @@ class RootSettingsFragment : BasePreferenceFragment(0) {
 	override fun onPreferenceTreeClick(preference: Preference): Boolean = when (preference.key) {
 		KEY_WRAP -> {
 			router.showWrapAnnouncement()
+			true
+		}
+
+		KEY_CONTENT_FILTERS -> {
+			router.showContentFilterSheet()
 			true
 		}
 
@@ -142,5 +148,6 @@ class RootSettingsFragment : BasePreferenceFragment(0) {
 	private companion object {
 
 		const val KEY_WRAP = "wrap"
+		const val KEY_CONTENT_FILTERS = "content_filters"
 	}
 }

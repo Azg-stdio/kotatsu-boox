@@ -46,6 +46,10 @@
 					android:checkable="true"
 					android:title="@string/hide_empty_sources" />
 
+				<item
+					android:id="@+id/action_content_filters"
+					android:title="@string/content_filters" />
+
 			</group>
 		</menu>
 

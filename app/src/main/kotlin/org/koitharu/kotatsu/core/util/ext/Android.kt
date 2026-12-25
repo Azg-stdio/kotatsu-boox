@@ -57,6 +57,7 @@ import org.json.JSONException
 import org.jsoup.internal.StringUtil.StringJoiner
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.eink.EInkMode
 import org.koitharu.kotatsu.main.ui.MainActivity
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.xmlpull.v1.XmlPullParser
@@ -116,7 +117,11 @@ fun SyncResult.onError(error: Throwable) {
 }
 
 val Context.animatorDurationScale: Float
-	get() = Settings.Global.getFloat(this.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+	get() = if (EInkMode.isActive) {
+		0f
+	} else {
+		Settings.Global.getFloat(this.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+	}
 
 val Context.isAnimationsEnabled: Boolean
 	get() = animatorDurationScale > 0f

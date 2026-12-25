@@ -17,10 +17,14 @@ import androidx.preference.PreferenceManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.eink.EInkContrast
+import org.koitharu.kotatsu.core.eink.EInkMode
 import org.koitharu.kotatsu.core.model.ZoomMode
 import org.koitharu.kotatsu.core.network.DoHProvider
 import org.koitharu.kotatsu.core.util.ext.connectivityManager
@@ -59,7 +63,23 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	private val connectivityManager = context.connectivityManager
 	private val mangaListBadgesDefault = ArraySet(context.resources.getStringArray(R.array.values_list_badges))
 
+	// The preferences only hold on to it weakly
+	private val snapshotsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+		if (key == null || key == KEY_EINK_MODE) {
+			EInkMode.isActive = isEInkModeEnabled
+		}
+		if (key == null || key == KEY_CONTENT_LANGUAGES) {
+			ContentFilter.currentLanguages = contentLanguages
+		}
+	}
+
 	init {
+		if (!prefs.contains(KEY_EINK_MODE)) {
+			applyEInkDefaults()
+		}
+		EInkMode.isActive = isEInkModeEnabled
+		ContentFilter.currentLanguages = contentLanguages
+		prefs.registerOnSharedPreferenceChangeListener(snapshotsListener)
 		if (!prefs.contains(KEY_COLOR_THEME)) {
 			// Preserve the previous default for existing installs upgrading to this version,
 			// while defaulting brand-new installs to Expressive (when Dynamic Colors are available).
@@ -165,6 +185,29 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		set(value) = prefs.edit { putEnumValue(KEY_LIST_MODE_FAVORITES, value) }
 
 
+	/** Languages to look for manga in, the most wanted first. Empty for all of them. */
+	var contentLanguages: List<String>
+		get() = prefs.getString(KEY_CONTENT_LANGUAGES, null)?.split(',')?.filter { it.isNotEmpty() }
+			?: ContentFilter.DEFAULT_LANGUAGES
+		set(value) = prefs.edit { putString(KEY_CONTENT_LANGUAGES, value.distinct().joinToString(",")) }
+
+	/** Whether manga without a single chapter is left out of lists and search. */
+	var isEmptyMangaHidden: Boolean
+		get() = prefs.getBoolean(KEY_HIDE_EMPTY_MANGA, true)
+		set(value) = prefs.edit { putBoolean(KEY_HIDE_EMPTY_MANGA, value) }
+
+	val contentFilter: ContentFilter
+		get() = ContentFilter(
+			languages = contentLanguages,
+			isAdultBlocked = isNsfwContentDisabled,
+			isEmptyHidden = isEmptyMangaHidden,
+		)
+
+	fun observeContentFilter(): Flow<ContentFilter> =
+		observe(KEY_CONTENT_LANGUAGES, KEY_HIDE_EMPTY_MANGA, KEY_DISABLE_NSFW)
+			.map { contentFilter }
+			.distinctUntilChanged()
+
 	var isNsfwContentDisabled: Boolean
 		get() = prefs.getBoolean(KEY_DISABLE_NSFW, false)
 		set(value) = prefs.edit { putBoolean(KEY_DISABLE_NSFW, value) }
@@ -218,6 +261,49 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 
 	val isReaderOptimizationEnabled: Boolean
 		get() = prefs.getBoolean(KEY_READER_OPTIMIZE, false)
+
+	/** Nothing moves, and the page buttons turn over lists as well as pages. Looks are up to [colorScheme]. */
+	val isEInkModeEnabled: Boolean
+		get() = prefs.getBoolean(KEY_EINK_MODE, true)
+
+	/**
+	 * Sets everything there is a setting for to what suits an e-ink screen with page buttons. Written out rather than
+	 * left to defaults, so that each of them can be changed afterwards, and so that a change of theme keeps the rest.
+	 */
+	fun applyEInkDefaults() = prefs.edit {
+		putBoolean(KEY_EINK_MODE, true)
+		// Looks
+		putEnumValue(KEY_COLOR_THEME, ColorScheme.EINK)
+		putString(KEY_THEME, AppCompatDelegate.MODE_NIGHT_NO.toString())
+		putBoolean(KEY_THEME_AMOLED, false)
+		putEnumValue(KEY_COVER_BG_STYLE, CoverBackgroundStyle.OFF)
+		// Reader
+		putEnumValue(KEY_READER_ANIMATION, ReaderAnimation.NONE)
+		putBoolean(KEY_READER_VOLUME_BUTTONS, true)
+		// Not for webtoons: cropped one by one, the pieces of a strip would come out in different widths
+		putStringSet(KEY_READER_CROP, setOf(READER_CROP_PAGED.toString()))
+		putString(KEY_TEXT_READER_PAGE_ANIM, TextPageAnimation.INSTANT.name)
+		EInkContrast.DEFAULT.filter?.let { filter ->
+			putFloat(KEY_CF_BRIGHTNESS, filter.brightness)
+			putFloat(KEY_CF_CONTRAST, filter.contrast)
+			putBoolean(KEY_CF_INVERTED, filter.isInverted)
+			putBoolean(KEY_CF_GRAYSCALE, filter.isGrayscale)
+			putBoolean(KEY_CF_BOOK, filter.isBookBackground)
+		}
+		// Main screen: continue reading, the library, and where to find more
+		putString(KEY_NAV_MAIN, listOf(NavItem.HISTORY, NavItem.FAVORITES, NavItem.SOURCES).joinToString(",") { it.name })
+		putBoolean(KEY_NAV_STATS_OFFERED, true)
+		putBoolean(KEY_NAV_PINNED, true)
+		putBoolean(KEY_FLOATING_NAV, false)
+		putBoolean(KEY_SUGGESTIONS, false)
+	}
+
+	/** The one that matches [readerColorFilter], or null if the filter was put together by hand. */
+	var eInkContrast: EInkContrast?
+		get() = readerColorFilter.let { filter -> EInkContrast.entries.find { it.filter == filter } }
+		set(value) {
+			readerColorFilter = value?.filter
+		}
 
 	val isEInkFlashEnabled: Boolean
 		get() = prefs.getBoolean(KEY_EINK_FLASH, false)
@@ -900,9 +986,18 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 
 	fun getAllValues(): Map<String, *> = prefs.all
 
-	fun upsertAll(m: Map<String, *>) = prefs.edit {
-		clear()
-		putAll(normalizeImportedPreferences(m))
+	fun upsertAll(m: Map<String, *>) {
+		// A backup from the phone has settings for the screen of the phone. The ones for this screen stay.
+		val kept = if (KEY_EINK_MODE in m) {
+			emptyMap()
+		} else {
+			prefs.all.filterKeys { it in DEVICE_PREFERENCE_KEYS }
+		}
+		prefs.edit {
+			clear()
+			putAll(normalizeImportedPreferences(m).filterKeys { it !in kept })
+			putAll(kept)
+		}
 	}
 
 	private fun getLongCompat(key: String, defaultValue: Long): Long = try {
@@ -982,6 +1077,34 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			KEY_CF_BRIGHTNESS,
 			KEY_CF_CONTRAST,
 			KEY_READER_AUTOSCROLL_SPEED,
+		)
+
+		/** What depends on the screen and the buttons of the device rather than on the reader, or is only in this fork. */
+		private val DEVICE_PREFERENCE_KEYS = setOf(
+			KEY_CONTENT_LANGUAGES,
+			KEY_HIDE_EMPTY_MANGA,
+			KEY_EINK_MODE,
+			KEY_COLOR_THEME,
+			KEY_THEME,
+			KEY_THEME_AMOLED,
+			KEY_COVER_BG_STYLE,
+			KEY_READER_ANIMATION,
+			KEY_READER_VOLUME_BUTTONS,
+			KEY_READER_CROP,
+			KEY_TEXT_READER_PAGE_ANIM,
+			KEY_CF_BRIGHTNESS,
+			KEY_CF_CONTRAST,
+			KEY_CF_INVERTED,
+			KEY_CF_GRAYSCALE,
+			KEY_CF_BOOK,
+			KEY_NAV_MAIN,
+			KEY_NAV_STATS_OFFERED,
+			KEY_NAV_PINNED,
+			KEY_FLOATING_NAV,
+			KEY_EINK_FLASH,
+			KEY_EINK_FLASH_DURATION,
+			KEY_EINK_FLASH_EVERY,
+			KEY_EINK_FLASH_COLOR,
 		)
 
 		const val TRACK_HISTORY = "history"
@@ -1113,6 +1236,9 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_SHORTCUTS_NO_NSFW = "shortcuts_no_nsfw"
 		const val KEY_READER_TAP_ACTIONS = "reader_tap_actions"
 		const val KEY_READER_OPTIMIZE = "reader_optimize"
+		const val KEY_EINK_MODE = "eink_mode"
+		const val KEY_EINK_CONTRAST = "eink_contrast"
+		const val KEY_EINK_DEFAULTS = "eink_defaults"
 		const val KEY_EINK_FLASH = "eink_flash"
 		const val KEY_EINK_FLASH_DURATION = "eink_flash_duration"
 		const val KEY_EINK_FLASH_EVERY = "eink_flash_every"
@@ -1156,6 +1282,8 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_IMAGES_PROXY = "images_proxy_2"
 		const val KEY_LOCAL_MANGA_DIRS = "local_manga_dirs"
 		const val KEY_DISABLE_NSFW = "no_nsfw"
+		const val KEY_CONTENT_LANGUAGES = "content_languages"
+		const val KEY_HIDE_EMPTY_MANGA = "hide_empty_manga"
 		const val KEY_RELATED_MANGA = "related_manga"
 		const val KEY_NAV_MAIN = "nav_main"
 		const val KEY_NAV_LABELS = "nav_labels"

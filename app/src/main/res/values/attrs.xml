@@ -2,6 +2,11 @@
 <resources>
 
 	<attr name="expandCollapseIndicator" format="reference" />
+	<!-- Line around surfaces that otherwise stand out by their shade only. Zero except on the e-ink theme. -->
+	<attr name="surfaceStrokeWidth" format="dimension" />
+	<!-- Marks that have a colour of their own on a colour screen -->
+	<attr name="colorCurrentChapter" format="color" />
+	<attr name="colorRating" format="color" />
 
 	<attr name="sliderPreferenceStyle" />
 	<attr name="multiAutoCompleteTextViewPreferenceStyle" />

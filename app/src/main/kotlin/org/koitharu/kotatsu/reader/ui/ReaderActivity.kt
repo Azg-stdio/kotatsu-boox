@@ -145,6 +145,9 @@ class ReaderActivity :
     private val hideEInkFlashRunnable = Runnable { einkFlashView.isVisible = false }
     private lateinit var einkFlashView: View
     private var eInkFlashCounter = 0
+    private val eInkPageSettledRunnable = Runnable { onEInkPageSettled() }
+    private var eInkFlashLastPage: Pair<Class<*>, ReaderState>? = null
+    override val isScreenPagingEnabled = false
 
     // Tracks whether the foldable device is in an unfolded state (half-opened or flat)
     private var isFoldUnfolded: Boolean = false
@@ -449,6 +452,14 @@ class ReaderActivity :
             scrollTimer.onTouchEvent(ev)
         }
         return super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // A list that has the focus would take these for itself, and glide through a whole screen of the strip
+        if (!isHandedOver && (event.keyCode == KeyEvent.KEYCODE_PAGE_DOWN || event.keyCode == KeyEvent.KEYCODE_PAGE_UP)) {
+            return event.action != KeyEvent.ACTION_DOWN || onKeyDown(event.keyCode, event)
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -788,17 +799,42 @@ class ReaderActivity :
         }
     }
 
+    /**
+     * Page changes are only counted once the reader has settled, so that a swipe between two
+     * double-page spreads (which goes through intermediate visible ranges) or a webtoon scroll
+     * counts as a single change, and so that restoring the reading position on open is not one.
+     *
+     * Adapted from Futon, https://github.com/AppFuton/Futon (GPL-3.0).
+     */
     @MainThread
     private fun flashOnPageChanged(previous: ReaderUiState?, uiState: ReaderUiState) {
-        if (previous == null) {
-            return
-        }
-        if (previous.chapter.id == uiState.chapter.id && previous.currentPage == uiState.currentPage) {
-            return
-        }
         if (!settings.isEInkFlashEnabled) {
+            einkFlashView.removeCallbacks(eInkPageSettledRunnable)
             eInkFlashCounter = 0
+            eInkFlashLastPage = null
             return
+        }
+        if (previous != null && previous.chapter.id == uiState.chapter.id && previous.currentPage == uiState.currentPage) {
+            return
+        }
+        einkFlashView.removeCallbacks(eInkPageSettledRunnable)
+        einkFlashView.postDelayed(eInkPageSettledRunnable, EINK_SETTLE_DELAY)
+    }
+
+    @MainThread
+    private fun onEInkPageSettled() {
+        // the reader's own state is per spread in the double-page mode, spacers excluded
+        val reader = readerManager.currentReader ?: return
+        val state = reader.getCurrentState()?.copy(scroll = 0) ?: return
+        val page = reader.javaClass to state
+        val lastPage = eInkFlashLastPage
+        eInkFlashLastPage = page
+        // switching the reader mode re-anchors the position, that is not a page change
+        if (lastPage == null || lastPage.first != page.first || lastPage == page || !settings.isEInkFlashEnabled) {
+            return
+        }
+        if (readerManager.currentMode == ReaderMode.WEBTOON && scrollTimer.isActive.value) {
+            return // do not cover a continuously scrolling page
         }
         eInkFlashCounter++
         if (eInkFlashCounter % settings.eInkFlashEvery == 0) {
@@ -876,6 +912,8 @@ class ReaderActivity :
     companion object {
 
         private const val TOAST_DURATION = 2000L
+
+        private const val EINK_SETTLE_DELAY = 150L
 
         private const val ERASE_TUTORIAL_DELAY_MS = 1_200L
     }

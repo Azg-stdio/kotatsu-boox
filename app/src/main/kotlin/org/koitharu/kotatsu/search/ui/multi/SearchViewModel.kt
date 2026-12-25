@@ -8,10 +8,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
@@ -22,7 +25,6 @@ import kotlinx.coroutines.sync.withPermit
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.UnknownMangaSource
-import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.ui.BaseViewModel
@@ -30,6 +32,7 @@ import org.koitharu.kotatsu.core.util.ext.append
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.toLocale
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.emptymanga.domain.EmptyMangaFilter
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.explore.data.SourcePresetsRepository
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
@@ -54,6 +57,10 @@ import javax.inject.Inject
 
 private const val MAX_PARALLELISM = 4
 
+/** How many results of a source to look for chapters in: about as many as its row has on the screen. */
+private const val MAX_CHECKED_RESULTS = 6
+private const val CONTENT_FILTER_DELAY = 1_000L
+
 /** Highest value [SearchViewModel.priority] returns: +2 for a locale match. */
 private const val MAX_LOCALE_PRIORITY = 2.0
 
@@ -68,6 +75,7 @@ class SearchViewModel @Inject constructor(
 	private val settings: AppSettings,
 	private val presetsRepository: SourcePresetsRepository,
 	private val sourceRanker: SourceRanker,
+	private val emptyMangaFilter: EmptyMangaFilter,
 ) : BaseViewModel() {
 
 	val query = savedStateHandle.get<String>(AppRouter.KEY_QUERY).orEmpty()
@@ -129,6 +137,13 @@ class SearchViewModel @Inject constructor(
 
 	init {
 		doSearch()
+		launchJob(Dispatchers.Default) {
+			settings.observeContentFilter().drop(1).collectLatest {
+				// There may be more switches to flip
+				delay(CONTENT_FILTER_DELAY)
+				retry()
+			}
+		}
 	}
 
 	fun getItems(ids: LongSet): Set<Manga> {
@@ -186,9 +201,7 @@ class SearchViewModel @Inject constructor(
 			val semaphore = Semaphore(MAX_PARALLELISM)
 			sources.map { source ->
 				launch {
-					semaphore.withPermit {
-						appendResult(searchSource(source))
-					}
+					appendResult(searchSource(source, semaphore))
 				}
 			}.joinAll()
 		}
@@ -223,9 +236,9 @@ class SearchViewModel @Inject constructor(
 				pinnedOnly = pinnedOnly.value,
 				enabledSources = enabledSources,
 				fallbackSources = {
-					val skipNsfw = settings.isNsfwContentDisabled
+					val filter = settings.contentFilter
 					sourcesRepository.allMangaSources.filter { source ->
-						activeFilter.matchesSource(source) && (!skipNsfw || !source.isNsfw())
+						activeFilter.matchesSource(source) && filter.accepts(source)
 					}
 				},
 			)
@@ -236,9 +249,7 @@ class SearchViewModel @Inject constructor(
 			val semaphore = Semaphore(MAX_PARALLELISM)
 			sources.map { source ->
 				launch {
-					semaphore.withPermit {
-						appendResult(searchSource(source))
-					}
+					appendResult(searchSource(source, semaphore))
 				}
 			}.joinAll()
 		}
@@ -248,9 +259,14 @@ class SearchViewModel @Inject constructor(
 
 	// impl
 
-	private suspend fun searchSource(source: MangaSource): SearchResultsListModel? = runCatchingCancellable {
+	private suspend fun searchSource(
+		source: MangaSource,
+		semaphore: Semaphore,
+	): SearchResultsListModel? = runCatchingCancellable {
 		val searchHelper = searchHelperFactory.create(source)
-		searchHelper(query, kind)
+		val result = semaphore.withPermit { searchHelper(query, kind) }
+		// The next source does not have to wait for this. The rest of the results are in the list of the source.
+		result?.copy(manga = emptyMangaFilter.filterFirst(result.manga, MAX_CHECKED_RESULTS))
 	}.fold(
 		onSuccess = { result ->
 			if (result == null || result.manga.isEmpty()) {
@@ -410,22 +426,31 @@ class SearchViewModel @Inject constructor(
 	 * what stops a newly added source from never being queried and therefore never earning a score.
 	 *
 	 * Falls back to the previous locale heuristic if the community database cannot be read.
+	 *
+	 * All of this within one language at a time: the first language to look in comes before the second, however good the
+	 * sources in the second are.
 	 */
 	private suspend fun List<MangaSource>.rankedForSweep(batch: Int): List<MangaSource> {
 		if (isEmpty()) return this
+		val filter = settings.contentFilter
 		val snapshot = runCatchingCancellable { sourceRanker.snapshot() }.getOrNull()
-			?: return sortedByDescending { it.priority() }
+		if (snapshot == null) {
+			forEach { displayRanks[it.name] = DisplayRank(batch, false, 0.0, filter.languageRank(it)) }
+			return sortedWith(compareBy<MangaSource> { filter.languageRank(it) }.thenByDescending { it.priority() })
+		}
 		val ranked = snapshot.order(
 			sources = this,
 			affinityOf = { source -> source.priority() / MAX_LOCALE_PRIORITY },
 		)
-		ranked.forEach { displayRanks[it.source.name] = DisplayRank(batch, it.isHot, it.composite) }
-		return ranked.map { it.source }
+		ranked.forEach {
+			displayRanks[it.source.name] = DisplayRank(batch, it.isHot, it.composite, filter.languageRank(it.source))
+		}
+		return ranked.map { it.source }.sortedBy { filter.languageRank(it) }
 	}
 
 	/**
 	 * History, favourites and local results keep their place at the top. Source results follow by
-	 * rank: popular sources first, then best score. Deliberately not the sweep order, which puts a
+	 * language, the most wanted first, and then by rank: popular sources first, then best score. Deliberately not the sweep order, which puts a
 	 * random under-sampled source near the front to let it earn a score - right for querying, wrong
 	 * for what the user reads first.
 	 *
@@ -443,9 +468,9 @@ class SearchViewModel @Inject constructor(
 			val preset = presetsRepository.getById(presetId)
 			if (preset != null) {
 				if (preset.sources.isEmpty()) return emptyList()
-				val skipNsfw = settings.isNsfwContentDisabled
+				val filter = settings.contentFilter
 				return sourcesRepository.allMangaSources.filter { source ->
-					source.name in preset.sources && (!skipNsfw || !source.isNsfw())
+					source.name in preset.sources && filter.accepts(source)
 				}
 			}
 		}
@@ -462,6 +487,8 @@ internal data class DisplayRank(
 	val batch: Int,
 	val isHot: Boolean,
 	val composite: Double,
+	/** See [org.koitharu.kotatsu.core.prefs.ContentFilter.languageRank] */
+	val languageRank: Int = 0,
 )
 
 private class KeyedDisplayItem<T>(
@@ -469,6 +496,7 @@ private class KeyedDisplayItem<T>(
 	val batch: Int,
 	val isHot: Boolean,
 	val composite: Double,
+	val languageRank: Int,
 )
 
 internal fun <T> List<T>.sortedByDisplayRanks(
@@ -484,10 +512,12 @@ internal fun <T> List<T>.sortedByDisplayRanks(
 			batch = rank?.batch ?: -1,
 			isHot = rank?.isHot == true,
 			composite = if (rawComposite.isFinite()) rawComposite else 0.0,
+			languageRank = rank?.languageRank ?: 0,
 		)
 	}
 	return keyed.sortedWith(
 		compareBy<KeyedDisplayItem<T>> { it.batch }
+			.thenBy { it.languageRank }
 			.thenByDescending { it.isHot }
 			.thenByDescending { it.composite },
 	).map { it.item }

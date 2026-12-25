@@ -33,6 +33,7 @@ import okhttp3.OkHttpClient
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.backups.domain.BackupObserver
 import org.koitharu.kotatsu.core.db.MangaDatabase
+import org.koitharu.kotatsu.core.eink.EInkActivityCallbacks
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaAutoResolveCoordinator
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler
 import org.koitharu.kotatsu.core.image.AvifImageDecoder
@@ -189,6 +190,7 @@ interface AppModule {
 			foregroundActivityHolder: ForegroundActivityHolder,
 			captchaAutoResolveCoordinator: CaptchaAutoResolveCoordinator,
 			discordAppStatus: DiscordAppStatus,
+			eInkActivityCallbacks: EInkActivityCallbacks,
 		): Set<@JvmSuppressWildcards Application.ActivityLifecycleCallbacks> = arraySetOf(
 			appProtectHelper,
 			activityRecreationHandle,
@@ -197,6 +199,7 @@ interface AppModule {
 			foregroundActivityHolder,
 			captchaAutoResolveCoordinator,
 			discordAppStatus,
+			eInkActivityCallbacks,
 		)
 
 		@Provides

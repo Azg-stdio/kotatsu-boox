@@ -19,6 +19,7 @@ import coil3.getExtra
 import coil3.request.ImageRequest
 import com.google.android.material.color.MaterialColors
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.eink.EInkMode
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.util.KotatsuColors
 import org.koitharu.kotatsu.core.util.ext.hasFocusStateSpecified
@@ -57,8 +58,13 @@ open class FaviconDrawable(
 		}
 		paint.textAlign = Paint.Align.CENTER
 		paint.isFakeBoldText = true
-		colorForeground = KotatsuColors.random(name)
-		currentForegroundColor = MaterialColors.harmonize(colorForeground, colorBackground.defaultColor)
+		// A colour of its own for each would only come out as a different shade of grey
+		colorForeground = if (EInkMode.isActive) colorStroke.defaultColor else KotatsuColors.random(name)
+		currentForegroundColor = if (EInkMode.isActive) {
+			colorForeground
+		} else {
+			MaterialColors.harmonize(colorForeground, colorBackground.defaultColor)
+		}
 		onStateChange(state)
 	}
 

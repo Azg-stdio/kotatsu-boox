@@ -9,6 +9,11 @@
 		app:showAsAction="ifRoom" />
 
 	<item
+		android:id="@+id/action_content_filters"
+		android:title="@string/content_filters"
+		app:showAsAction="never" />
+
+	<item
 		android:id="@+id/action_grid_size"
 		android:title="@string/grid_size"
 		app:showAsAction="never" />

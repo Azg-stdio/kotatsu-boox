@@ -7,6 +7,7 @@ import android.view.MenuItem
 import androidx.core.view.MenuProvider
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.search.domain.SearchKind
 
 class SearchMenuProvider(
@@ -43,6 +44,11 @@ class SearchMenuProvider(
 				viewModel.setHideEmpty(menuItem.isChecked)
 				return true
 			}
+
+			R.id.action_content_filters -> {
+				activity.router.showContentFilterSheet()
+				return true
+			}
 		}
 
 		val newKind = when (menuItem.itemId) {
@@ -58,7 +64,9 @@ class SearchMenuProvider(
 				kind = newKind,
 				contentFilter = viewModel.contentFilter.value,
 			)
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			if (!activity.isAnimationsEnabled) {
+				// Goes over at once
+			} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 				activity.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out, 0)
 			} else {
 				activity.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)

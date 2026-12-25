@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- What this fork adds. Kept apart from strings.xml, which comes from upstream. -->
+	<string name="content_filters">Content filters</string>
+	<string name="content_filters_summary">Languages, titles with no chapters, adult content</string>
+	<string name="content_filters_languages_hint">Searched in the order you tap them. With none picked, every language is shown.</string>
+	<string name="block_adult_content">Block adult content</string>
+	<string name="block_adult_content_summary">Hides adult sources and titles everywhere</string>
+	<string name="hide_empty_manga">Hide titles with no chapters</string>
+	<string name="hide_empty_manga_summary">Each new title is checked once, so a list takes a little longer the first time</string>
+	<string name="text_hidden_by_content_filters">The content filters hide everything that was found here, for example titles with no chapters.</string>
+	<string name="numbered_item_pattern" translatable="false">%1$d · %2$s</string>
+
+	<string name="theme_name_eink">E-ink</string>
+	<string name="eink_mode">E-ink mode</string>
+	<string name="eink_mode_summary">No animations. The page buttons turn a whole screen in any list.</string>
+	<string name="eink_contrast">Page contrast</string>
+	<string name="eink_contrast_custom">Custom</string>
+	<string name="eink_contrast_original">As in the original</string>
+	<string name="eink_contrast_grayscale">Grayscale</string>
+	<string name="eink_contrast_crisp">Crisp</string>
+	<string name="eink_contrast_strong">Strong, for faded scans</string>
+	<string name="eink_contrast_bright">Bright, for dark pages</string>
+	<string name="eink_defaults">Restore the e-ink settings</string>
+	<string name="eink_defaults_summary">Theme, contrast, margins, page turning and main screen go back to how this app came</string>
+	<string name="eink_defaults_applied">E-ink settings restored</string>
+</resources>

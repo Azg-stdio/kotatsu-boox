@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.Choreographer
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
@@ -58,6 +59,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.bookmarks.domain.Bookmark
+import org.koitharu.kotatsu.core.eink.EInkMode
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.model.getLocale
 import org.koitharu.kotatsu.core.network.BaseHttpClient
@@ -98,6 +100,8 @@ import kotlin.math.roundToInt
  */
 @AndroidEntryPoint
 class TextReaderActivity : BaseFullscreenActivity<ActivityTextReaderBinding>(), NativeTextView.Callbacks {
+
+	override val isScreenPagingEnabled = false
 
 	private val viewModel: TextReaderViewModel by viewModels()
 
@@ -238,7 +242,7 @@ class TextReaderActivity : BaseFullscreenActivity<ActivityTextReaderBinding>(), 
 		super.onCreate(savedInstanceState)
 		setContentView(ActivityTextReaderBinding.inflate(layoutInflater))
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
-		// Always let hardware volume buttons adjust media volume in the book reader (never turn pages).
+		// Hardware volume buttons adjust media volume in the book reader, except on an e-reader. See dispatchKeyEvent
 		volumeControlStream = AudioManager.STREAM_MUSIC
 		bookPaceEstimator = PaceEstimator(webtoonWindows = viewModel.loadBookPace(), pagedStays = emptyList())
 		bookPaceSavedRevision = bookPaceEstimator.revision
@@ -1359,6 +1363,24 @@ class TextReaderActivity : BaseFullscreenActivity<ActivityTextReaderBinding>(), 
 		viewModel.onPosition(block, offset, atEnd = isAtChapterEnd(), learnSpeed = tool != Tool.SPEECH)
 	}
 
+	override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+		val isVolumeUsed = EInkMode.isActive && isPagingWithVolumeKeys && tool != Tool.SPEECH
+		val direction = when (event.keyCode) {
+			KeyEvent.KEYCODE_PAGE_DOWN -> 1
+			KeyEvent.KEYCODE_PAGE_UP -> -1
+			KeyEvent.KEYCODE_VOLUME_DOWN -> if (isVolumeUsed) 1 else 0
+			KeyEvent.KEYCODE_VOLUME_UP -> if (isVolumeUsed) -1 else 0
+			else -> 0
+		}
+		if (direction == 0) {
+			return super.dispatchKeyEvent(event)
+		}
+		if (event.action == KeyEvent.ACTION_DOWN) {
+			stepPage(direction)
+		}
+		return true
+	}
+
 	private fun stepPage(direction: Int) {
 		if (!isPageReady) return
 		val settings = viewModel.textSettings.value
@@ -1373,7 +1395,11 @@ class TextReaderActivity : BaseFullscreenActivity<ActivityTextReaderBinding>(), 
 			}
 		} else {
 			val step = (viewBinding.recyclerView.height * 0.85f).roundToInt().coerceAtLeast(100)
-			viewBinding.recyclerView.smoothScrollBy(0, step * direction)
+			if (isAnimationsEnabled) {
+				viewBinding.recyclerView.smoothScrollBy(0, step * direction)
+			} else {
+				viewBinding.recyclerView.scrollBy(0, step * direction)
+			}
 		}
 	}
 

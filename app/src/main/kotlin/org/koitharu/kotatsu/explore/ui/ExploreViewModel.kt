@@ -17,7 +17,6 @@ import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.model.MangaSourceInfo
-import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.os.AppShortcutManager
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
@@ -195,9 +194,9 @@ class ExploreViewModel @Inject constructor(
 
 	private fun getPresetSources(preset: SourcePreset): List<MangaSourceInfo> {
 		if (preset.sources.isEmpty()) return emptyList()
-		val skipNsfw = settings.isNsfwContentDisabled
+		val filter = settings.contentFilter
 		return sourcesRepository.allMangaSources
-			.filter { it.name in preset.sources && (!skipNsfw || !it.isNsfw()) }
+			.filter { it.name in preset.sources && filter.accepts(it) }
 			.map { MangaSourceInfo(it, isEnabled = true, isPinned = false) }
 	}
 

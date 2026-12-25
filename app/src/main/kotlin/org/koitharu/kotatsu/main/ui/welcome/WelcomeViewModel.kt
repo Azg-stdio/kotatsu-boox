@@ -1,18 +1,15 @@
 package org.koitharu.kotatsu.main.ui.welcome
 
-import android.content.Context
-import androidx.core.os.ConfigurationCompat
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.koitharu.kotatsu.core.LocalizedAppContext
 import org.koitharu.kotatsu.core.model.ContentTypeQueryMatcher
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.LocaleComparator
 import org.koitharu.kotatsu.core.util.ext.mapSortedByCount
 import org.koitharu.kotatsu.core.util.ext.sortedWithSafe
-import org.koitharu.kotatsu.core.util.ext.toList
 import org.koitharu.kotatsu.core.util.ext.toLocale
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.filter.ui.model.FilterProperty
@@ -25,7 +22,7 @@ import javax.inject.Inject
 @HiltViewModel
 class WelcomeViewModel @Inject constructor(
 	private val repository: MangaSourcesRepository,
-	@LocalizedAppContext context: Context,
+	private val settings: AppSettings,
 ) : BaseViewModel() {
 
 	private val allSources = repository.allMangaSources
@@ -45,7 +42,7 @@ class WelcomeViewModel @Inject constructor(
 	val types = MutableStateFlow(
 		FilterProperty(
 			availableItems = listOf(ContentType.MANGA),
-			selectedItems = setOf(ContentType.MANGA),
+			selectedItems = COMIC_TYPES,
 			isLoading = true,
 			error = null,
 		),
@@ -61,10 +58,8 @@ class WelcomeViewModel @Inject constructor(
 				isLoading = false,
 			)
 			val languages = localesGroups.keys.associateBy { x -> x.language }
-			val selectedLocales = HashSet<Locale>(2)
-			ConfigurationCompat.getLocales(context.resources.configuration).toList()
-				.firstNotNullOfOrNull { lc -> languages[lc.language] }
-				?.let { selectedLocales += it }
+			val selectedLocales = HashSet<Locale>()
+			settings.contentLanguages.mapNotNullTo(selectedLocales) { languages[it] }
 			selectedLocales += Locale.ROOT
 			locales.value = locales.value.copy(
 				availableItems = localesGroups.keys.sortedWithSafe(LocaleComparator()),
@@ -112,8 +107,16 @@ class WelcomeViewModel @Inject constructor(
 		val languages = locales.value.selectedItems.mapToSet { it.language }
 		val types = types.value.selectedItems
 		val enabledSources = allSources.filterTo(HashSet<ParserMangaSource>()) { x ->
-			x.contentType in types && x.locale in languages
+			x.contentType in types && x.locale in languages && !x.isBroken
 		}
+		// What sources there are and what is shown of them is the same choice. The order of those picked already stays.
+		val wanted = languages.filter { it.isNotEmpty() }
+		settings.contentLanguages = settings.contentLanguages.filter { it in wanted } + wanted
 		repository.setSourcesEnabledExclusive(enabledSources)
+	}
+
+	private companion object {
+
+		val COMIC_TYPES = setOf(ContentType.MANGA, ContentType.MANHWA, ContentType.MANHUA)
 	}
 }

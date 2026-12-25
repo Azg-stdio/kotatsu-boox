@@ -154,6 +154,11 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.On
                 true
             }
 
+            R.id.action_content_filters -> {
+                router.showContentFilterSheet()
+                true
+            }
+
             R.id.action_filter_reset -> {
                 filterCoordinator.reset()
                 true

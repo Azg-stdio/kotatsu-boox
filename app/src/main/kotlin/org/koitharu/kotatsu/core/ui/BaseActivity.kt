@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.eink.EInkMode
+import org.koitharu.kotatsu.core.eink.ScreenPager
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.ui.util.ActionModeDelegate
@@ -63,6 +65,9 @@ abstract class BaseActivity<B : ViewBinding> :
 	 */
 	protected open val applyColorSchemeTheme: Boolean = true
 
+	/** Whether the page buttons of an e-reader turn over the list on this screen. The readers have their own use for them. */
+	protected open val isScreenPagingEnabled: Boolean = true
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		val settings = entryPoint.settings
 		isAmoledTheme = settings.isAmoledTheme
@@ -78,6 +83,43 @@ abstract class BaseActivity<B : ViewBinding> :
 			enableEdgeToEdge()
 		}
 		super.onCreate(savedInstanceState)
+		if (EInkMode.isActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+			overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+			overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+		}
+	}
+
+	override fun onPause() {
+		super.onPause()
+		skipTransition()
+	}
+
+	override fun finish() {
+		super.finish()
+		skipTransition()
+	}
+
+	@Suppress("DEPRECATION")
+	private fun skipTransition() {
+		if (EInkMode.isActive && Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+			overridePendingTransition(0, 0)
+		}
+	}
+
+	/** Whether the volume keys are there to turn pages, as set for the reader. */
+	val isPagingWithVolumeKeys: Boolean
+		get() = entryPoint.settings.isReaderVolumeButtonsEnabled
+
+	override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+		if (EInkMode.isActive && isScreenPagingEnabled && hasViewBinding() && ScreenPager.dispatchKeyEvent(
+				root = viewBinding.root,
+				event = event,
+				useVolumeKeys = isPagingWithVolumeKeys,
+			)
+		) {
+			return true
+		}
+		return super.dispatchKeyEvent(event)
 	}
 
 	override fun onPostCreate(savedInstanceState: Bundle?) {

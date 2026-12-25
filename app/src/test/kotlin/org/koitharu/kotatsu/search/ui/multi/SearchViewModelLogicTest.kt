@@ -140,6 +140,24 @@ class SearchViewModelLogicTest {
 	}
 
 	@Test
+	fun sortedByDisplayRanksPutsTheMostWantedLanguageFirst() {
+		val ranks = mapOf(
+			"english_hot" to DisplayRank(batch = 0, isHot = true, composite = 0.9, languageRank = 2),
+			"spanish_cold" to DisplayRank(batch = 0, isHot = false, composite = 0.1, languageRank = 0),
+			"many_languages" to DisplayRank(batch = 0, isHot = true, composite = 0.9, languageRank = 1),
+			"spanish_disabled" to DisplayRank(batch = 1, isHot = true, composite = 0.9, languageRank = 0),
+			"spanish_hot" to DisplayRank(batch = 0, isHot = true, composite = 0.1, languageRank = 0),
+		)
+
+		val sorted = ranks.keys.toList().sortedByDisplayRanks(sourceNameOf = { it }, ranksSnapshot = ranks)
+
+		assertEquals(
+			listOf("spanish_hot", "spanish_cold", "many_languages", "english_hot", "spanish_disabled"),
+			sorted,
+		)
+	}
+
+	@Test
 	fun sortedByDisplayRanksHandlesNonFiniteCompositesWithoutTimSortViolation() {
 		val items = (0 until 80).map { "s$it" }
 		val ranks = items.associateWithIndexed { index, _ ->

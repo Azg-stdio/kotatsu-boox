@@ -35,7 +35,9 @@ class ExploreRepository @Inject constructor(
 			val details = runCatchingCancellable {
 				mangaRepositoryFactory.create(manga.source).getDetails(manga)
 			}.getOrNull() ?: continue
-			if ((settings.isSuggestionsExcludeNsfw && details.isNsfw()) || details in tagsBlacklist) {
+			if ((settings.isSuggestionsExcludeNsfw && details.isNsfw()) || details in tagsBlacklist
+				|| (settings.isEmptyMangaHidden && details.chapters.isNullOrEmpty())
+			) {
 				continue
 			}
 			return details
@@ -55,7 +57,9 @@ class ExploreRepository @Inject constructor(
 			val details = runCatchingCancellable {
 				mangaRepositoryFactory.create(manga.source).getDetails(manga)
 			}.getOrNull() ?: continue
-			if ((skipNsfw && details.isNsfw()) || details in tagsBlacklist) {
+			if ((skipNsfw && details.isNsfw()) || details in tagsBlacklist
+				|| (settings.isEmptyMangaHidden && details.chapters.isNullOrEmpty())
+			) {
 				continue
 			}
 			return details
@@ -74,7 +78,7 @@ class ExploreRepository @Inject constructor(
 		fallbackCandidates: List<Manga> = emptyList(),
 	): Manga {
 		val repository = mangaRepositoryFactory.create(source)
-		return findRandomMangaFromRepository(repository, filter, fallbackCandidates)
+		return findRandomMangaFromRepository(repository, filter, fallbackCandidates, settings.isEmptyMangaHidden)
 	}
 
 	internal companion object {
@@ -86,6 +90,7 @@ class ExploreRepository @Inject constructor(
 			repository: MangaRepository,
 			filter: MangaListFilter,
 			fallbackCandidates: List<Manga> = emptyList(),
+			skipEmpty: Boolean = false,
 		): Manga {
 			val orders = repository.sortOrders.ifEmpty { setOf(repository.defaultSortOrder) }
 				.shuffled()
@@ -106,10 +111,10 @@ class ExploreRepository @Inject constructor(
 				} else {
 					fetched
 				}
-				pickFirstWithDetails(repository, candidates, triedIds)?.let { return it }
+				pickFirstWithDetails(repository, candidates, triedIds, skipEmpty)?.let { return it }
 			}
 			if (fallbackCandidates.isNotEmpty()) {
-				pickFirstWithDetails(repository, fallbackCandidates, triedIds)?.let { return it }
+				pickFirstWithDetails(repository, fallbackCandidates, triedIds, skipEmpty)?.let { return it }
 			}
 			throw NoSuchElementException()
 		}
@@ -118,6 +123,7 @@ class ExploreRepository @Inject constructor(
 			repository: MangaRepository,
 			candidates: List<Manga>,
 			triedIds: MutableSet<Long>,
+			skipEmpty: Boolean,
 		): Manga? {
 			if (candidates.isEmpty()) return null
 			var failedDetails = 0
@@ -126,7 +132,7 @@ class ExploreRepository @Inject constructor(
 				val details = runCatchingCancellable {
 					repository.getDetails(manga)
 				}.getOrNull()
-				if (details != null) {
+				if (details != null && !(skipEmpty && details.chapters.isNullOrEmpty())) {
 					return details
 				}
 				failedDetails++

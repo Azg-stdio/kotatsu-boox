@@ -20,8 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.google.android.material.R as materialR
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.eink.EInkMode
 import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.main.ui.nav.FloatingNavBar
@@ -56,7 +59,12 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
 	private val sourceItems = mutableListOf<NavItem>()
 	private val hiddenIds = mutableSetOf<Int>()
 	private val badgeCounts = mutableMapOf<Int, Int>()
-	private val legacyBackground: Drawable = ColorDrawable(context.getThemeColor(materialR.attr.colorSurfaceContainer))
+	private val legacyBackground: Drawable = if (EInkMode.isActive) {
+		// The bar is as white as what is above it, and there is a line in between
+		checkNotNull(ContextCompat.getDrawable(context, R.drawable.bg_nav_eink))
+	} else {
+		ColorDrawable(context.getThemeColor(materialR.attr.colorSurfaceContainer))
+	}
 	private val legacyElevation = elevation
 	private var useLegacyNavigation = false
 	private var reselectedListener: ((MenuItem) -> Unit)? = null

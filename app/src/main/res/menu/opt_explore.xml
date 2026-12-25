@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu
-	xmlns:android="http://schemas.android.com/apk/res/android">
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto">
+
+	<item
+		android:id="@+id/action_content_filters"
+		android:icon="@drawable/ic_filter_menu"
+		android:title="@string/content_filters"
+		app:showAsAction="ifRoom" />
 
 	<item
 		android:id="@+id/action_presets"

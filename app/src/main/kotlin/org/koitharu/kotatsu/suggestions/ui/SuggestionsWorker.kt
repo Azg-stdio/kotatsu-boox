@@ -76,6 +76,7 @@ import org.koitharu.kotatsu.discover.domain.ReaderProfiles
 import org.koitharu.kotatsu.discover.domain.TextReaders
 import org.koitharu.kotatsu.discover.data.DiscoverDismissals
 import org.koitharu.kotatsu.discover.data.DismissedIndex
+import org.koitharu.kotatsu.emptymanga.domain.EmptyMangaFilter
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
 import org.koitharu.kotatsu.history.data.HistoryRepository
@@ -132,6 +133,7 @@ class SuggestionsWorker @AssistedInject constructor(
 	private val suggestionLog: SuggestionLog,
 	private val textReaders: TextReaders,
 	private val communityDatabase: CommunityDatabase,
+	private val emptyMangaFilter: EmptyMangaFilter,
 ) : CoroutineWorker(appContext, params) {
 
 	private val notificationManager by lazy { NotificationManagerCompat.from(appContext) }
@@ -284,6 +286,7 @@ class SuggestionsWorker @AssistedInject constructor(
 		}
 		val tagsBlacklist = TagsBlacklist(appSettings.suggestionsTagsBlacklist, TAG_EQ_THRESHOLD)
 		val excludeNsfw = appSettings.isSuggestionsExcludeNsfw || appSettings.isNsfwContentDisabled
+		val contentFilter = appSettings.contentFilter
 
 		// The server knows which works are the same work across sources, which sources still carry
 		// them, and genres many readers agree on - none of which a per-source tag search can see.
@@ -296,6 +299,7 @@ class SuggestionsWorker @AssistedInject constructor(
 		}.onFailure { it.printStackTraceDebug() }.getOrDefault(emptyList())
 			// The server only knows its own name for a work and the addresses it has seen
 			.filterNot { profile?.knows(it.manga) == true || dismissed.matches(it.manga) }
+			.filter { contentFilter.accepts(it.manga.source) }
 
 		val isRemote = remote.size >= MIN_REMOTE_RESULTS
 		val suggestions = if (isRemote) {
@@ -310,7 +314,7 @@ class SuggestionsWorker @AssistedInject constructor(
 			local.mapIndexed { index, suggestion -> suggestion.copy(relevance = relevances[index]) }
 				.sortedByDescending { it.relevance }
 		}
-		return publish(suggestions, tagsBlacklist, if (isRemote) PATH_REMOTE else PATH_LOCAL)
+		return publish(suggestions.withChapters(), tagsBlacklist, if (isRemote) PATH_REMOTE else PATH_LOCAL)
 	}
 
 	/** A line in logcat of how earlier suggestions did, for whoever is changing the ranking. Debug builds only. */
@@ -384,6 +388,11 @@ class SuggestionsWorker @AssistedInject constructor(
 			// After the sorting, so that of one work found on two sources the better scored copy stays
 			.let { list -> DiscoverRanking.distinctWorks(list) { listOf(it.manga.title) + it.manga.altTitles } }
 			.take(MAX_RESULTS)
+	}
+
+	private suspend fun List<MangaSuggestion>.withChapters(): List<MangaSuggestion> {
+		val ids = emptyMangaFilter.filter(map { it.manga }).mapTo(HashSet()) { it.id }
+		return filter { it.manga.id in ids }
 	}
 
 	/** Stores the list and, if the reader asked for it, picks one of the best to notify about. */

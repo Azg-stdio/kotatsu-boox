@@ -34,7 +34,6 @@ import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.sourcescore.domain.SourceRanker
 import java.util.EnumSet
-import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -48,9 +47,17 @@ class SourcesCatalogViewModel @Inject constructor(
 ) : BaseViewModel() {
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
-	val locales: Set<String?> = repository.allMangaSources.mapTo(HashSet<String?>()) { it.locale }.also {
-		it.add(null)
-	}
+
+	/** Of the languages that manga is looked for in. */
+	val locales: Set<String?>
+		get() {
+			val filter = settings.contentFilter
+			return repository.allMangaSources.mapNotNullTo(HashSet<String?>()) { source ->
+				source.locale.takeIf(filter::acceptsLanguage)
+			}.also {
+				it.add(null)
+			}
+		}
 
 	private val initialSection = SourcesCatalogSection.fromName(savedStateHandle.get<String>(AppRouter.KEY_SECTION))
 	private val searchQuery = MutableStateFlow<String?>(null)
@@ -58,7 +65,8 @@ class SourcesCatalogViewModel @Inject constructor(
 		SourcesCatalogFilter(
 			section = initialSection,
 			types = emptySet(),
-			locale = Locale.getDefault().language.takeIf { it in locales },
+			// All of those picked in the content filters
+			locale = null,
 			isNewOnly = false,
 		),
 	)
@@ -78,7 +86,7 @@ class SourcesCatalogViewModel @Inject constructor(
 		searchQuery,
 		appliedFilter,
 		presetSources,
-		db.invalidationTrackerFlow(TABLE_SOURCES),
+		combine(db.invalidationTrackerFlow(TABLE_SOURCES), settings.observeContentFilter()) { _, _ -> },
 		// Re-rank when a score download lands, not only when the sources table changes.
 		sourceRanker.observeScores(),
 	) { q, f, ps, _, _ ->
@@ -88,8 +96,16 @@ class SourcesCatalogViewModel @Inject constructor(
 	init {
 		repository.clearNewSourcesBadge()
 		launchJob(Dispatchers.Default) {
-			contentTypes.value = getContentTypes(settings.isNsfwContentDisabled)
 			loadActivePreset()
+		}
+		launchJob(Dispatchers.Default) {
+			settings.observeContentFilter().collect { filter ->
+				contentTypes.value = getContentTypes(filter.isAdultBlocked)
+				val current = appliedFilter.value
+				if (current.locale !in locales) {
+					appliedFilter.value = current.copy(locale = null)
+				}
+			}
 		}
 	}
 

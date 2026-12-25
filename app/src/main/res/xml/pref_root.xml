@@ -18,6 +18,12 @@
 			android:title="@string/reader_settings" />
 
 		<PreferenceScreen
+			android:fragment="org.koitharu.kotatsu.settings.EInkSettingsFragment"
+			android:icon="@drawable/ic_flash"
+			android:key="eink"
+			android:title="@string/e_ink" />
+
+		<PreferenceScreen
 			android:fragment="org.koitharu.kotatsu.settings.AppearanceSettingsFragment"
 			android:icon="@drawable/ic_appearance"
 			android:key="appearance"
@@ -32,6 +38,13 @@
 			android:icon="@drawable/ic_manga_source"
 			android:key="remote_sources"
 			android:title="@string/remote_sources" />
+
+		<Preference
+			android:icon="@drawable/ic_filter_menu"
+			android:key="content_filters"
+			android:persistent="false"
+			android:summary="@string/content_filters_summary"
+			android:title="@string/content_filters" />
 
 		<PreferenceScreen
 			android:fragment="org.koitharu.kotatsu.settings.SuggestionsSettingsFragment"

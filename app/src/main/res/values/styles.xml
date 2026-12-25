@@ -461,6 +461,8 @@
 		<item name="android:insetBottom">2dp</item>
 		<item name="android:gravity">start|center_vertical</item>
 		<item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
+		<item name="strokeWidth">?attr/surfaceStrokeWidth</item>
+		<item name="strokeColor">?attr/colorOutline</item>
 		<!-- Hack. Removing shadow. For AMOLED -->
 		<item name="android:outlineProvider">none</item>
 		<item name="elevation">24dp</item>
