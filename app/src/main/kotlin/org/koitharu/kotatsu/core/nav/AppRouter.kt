@@ -68,6 +68,7 @@ import org.koitharu.kotatsu.favourites.ui.FavouritesActivity
 import org.koitharu.kotatsu.favourites.ui.categories.FavouriteCategoriesActivity
 import org.koitharu.kotatsu.favourites.ui.categories.edit.FavouritesCategoryEditActivity
 import org.koitharu.kotatsu.favourites.ui.categories.select.FavoriteDialog
+import org.koitharu.kotatsu.filter.domain.TagTrail
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.filter.ui.content.ContentFilterSheet
 import org.koitharu.kotatsu.finder.data.FinderStorage
@@ -465,19 +466,25 @@ class AppRouter private constructor(
     }
 
     fun showTagDialog(tag: MangaTag) {
+        // The list the title was found in, to add the tag to it the way one goes from tag to tag on a website
+        val trail = TagTrail.current(tag)
         buildAlertDialog(contextOrNull() ?: return) {
             setIcon(R.drawable.ic_tag)
             setTitle(tag.title)
-            setItems(
-                arrayOf(
-                    context.getString(R.string.search_on_s, tag.source.getTitle(context)),
-                    context.getString(R.string.search_everywhere),
-                ),
-            ) { _, which ->
-                when (which) {
-                    0 -> openList(tag)
-                    1 -> openSearch(tag.title, SearchKind.TAG)
+            val actions = ArrayList<Pair<CharSequence, () -> Unit>>(4)
+            if (trail != null) {
+                val tags = trail.filter.tags.joinToString(" + ") { it.title }.ifEmpty { context.getString(R.string.tags_this_list) }
+                actions += context.getString(R.string.tags_add_to, tags) to {
+                    TagTrail.withTag(trail, tag).let { openList(tag.source, it.filter, it.sortOrder) }
                 }
+                actions += context.getString(R.string.tags_leave_out_of, tags) to {
+                    TagTrail.withoutTag(trail, tag).let { openList(tag.source, it.filter, it.sortOrder) }
+                }
+            }
+            actions += context.getString(R.string.search_on_s, tag.source.getTitle(context)) to { openList(tag) }
+            actions += context.getString(R.string.search_everywhere) to { openSearch(tag.title, SearchKind.TAG) }
+            setItems(actions.map { it.first }.toTypedArray()) { _, which ->
+                actions[which].second()
             }
             setNegativeButton(R.string.close, null)
             setCancelable(true)

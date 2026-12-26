@@ -86,7 +86,15 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.On
         router.showFilterSheet()
     }
 
+    override fun onResume() {
+        super.onResume()
+        viewModel.onShown()
+    }
+
     override fun onEmptyActionClick() {
+        if (viewModel.keepLooking()) {
+            return
+        }
         if (filterCoordinator.isFilterApplied) {
             filterCoordinator.reset()
         } else {
@@ -95,6 +103,9 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.On
     }
 
     override fun onFooterButtonClick() {
+        if (viewModel.keepLooking()) {
+            return
+        }
         val filter = filterCoordinator.snapshot().listFilter
         when {
             !filter.query.isNullOrEmpty() -> router.openSearch(filter.query.orEmpty(), SearchKind.SIMPLE)

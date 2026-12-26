@@ -39,6 +39,9 @@ import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.emptymanga.domain.EmptyMangaFilter
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.explore.domain.ExploreRepository
+import org.koitharu.kotatsu.filter.domain.TagMatchFilter
+import org.koitharu.kotatsu.filter.domain.TagSplit
+import org.koitharu.kotatsu.filter.domain.TagTrail
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.list.domain.MangaListMapper
 import org.koitharu.kotatsu.list.ui.MangaListViewModel
@@ -67,6 +70,9 @@ private const val SHOW_MIN_INTERVAL = 1_000L
 private const val MIN_SHOWN_AT_ONCE = 12
 private const val MAX_PAGES_AT_ONCE = 5
 
+/** Fewer when tags are checked here, which can take a request for each title: the reader can ask for more. */
+private const val MAX_PAGES_AT_ONCE_MATCHING = 3
+
 @HiltViewModel
 open class RemoteListViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
@@ -90,6 +96,14 @@ open class RemoteListViewModel @Inject constructor(
 
 	protected val repository = mangaRepositoryFactory.create(source)
 	private val mangaList = MutableStateFlow<List<Manga>?>(null)
+	private val tagMatchFilter = TagMatchFilter(repository)
+
+	/**
+	 * Whether loading stopped after a few pages with next to nothing in them, when tags are checked here. The source may
+	 * still have more, which the reader can ask for.
+	 */
+	@Volatile
+	private var canKeepLooking = false
 
 	/** All that the source has listed so far, with what is left out of [mangaList]: the source counts its pages by this. */
 	@Volatile
@@ -145,6 +159,7 @@ open class RemoteListViewModel @Inject constructor(
 		combine(filterCoordinator.observe(), settings.observeContentFilter()) { filterState, _ -> filterState }
 			.debounce(FILTER_MIN_INTERVAL)
 			.onEach { filterState ->
+				TagTrail.remember(source, filterState.listFilter, filterState.sortOrder)
 				loadingJob?.cancelAndJoin()
 				mangaList.value = null
 				sourceList = emptyList()
@@ -178,6 +193,27 @@ open class RemoteListViewModel @Inject constructor(
 		}
 	}
 
+	/** @return false if there is nothing more to look for */
+	fun keepLooking(): Boolean {
+		if (!canKeepLooking || loadingJob?.isActive == true) {
+			return false
+		}
+		canKeepLooking = false
+		hasNextPage.value = true
+		if (mangaList.value.isNullOrEmpty()) {
+			// Loading again rather than "nothing found" while it looks
+			mangaList.value = null
+		}
+		loadList(filterCoordinator.snapshot(), append = true)
+		return true
+	}
+
+	/** So that a tag of a title opened from here is added to this list and not to another one looked at since. */
+	fun onShown() {
+		val snapshot = filterCoordinator.snapshot()
+		TagTrail.remember(source, snapshot.listFilter, snapshot.sortOrder)
+	}
+
 	/** Flipped by the Fragment around an `exceptionResolver.resolve(...)` call so the list can show
 	 *  the "Solving captcha automatically…" text instead of the error state while it runs. */
 	fun setCaptchaResolving(resolving: Boolean) {
@@ -190,11 +226,13 @@ open class RemoteListViewModel @Inject constructor(
 		}
 		val mayStartVerification = initialOpenMayStartVerification && !append
 		initialOpenMayStartVerification = false
+		canKeepLooking = false
 		return launchLoadingJob(Dispatchers.Default) {
 			try {
 				listError.value = null
-				if (emptyMangaFilter.isEnabledFor(source)) {
-					loadWithChapters(filterState, append, mayStartVerification)
+				val tagSplit = TagSplit.of(filterState.listFilter, repository.filterCapabilities)
+				if (emptyMangaFilter.isEnabledFor(source) || tagSplit.isNeeded) {
+					loadWithChapters(filterState, tagSplit, append, mayStartVerification)
 				} else {
 					mangaList.value = loadPage(filterState, append, mayStartVerification).let { page ->
 						if (append) (mangaList.value.orEmpty() + page).distinctById() else page
@@ -239,6 +277,7 @@ open class RemoteListViewModel @Inject constructor(
 	 */
 	private suspend fun loadWithChapters(
 		filterState: FilterCoordinator.Snapshot,
+		tagSplit: TagSplit,
 		append: Boolean,
 		mayStartVerification: Boolean,
 	) {
@@ -247,6 +286,7 @@ open class RemoteListViewModel @Inject constructor(
 		var pages = 0
 		var lastShownAt = SystemClock.elapsedRealtime()
 		val pending = ArrayList<Manga>()
+		val maxPages = if (tagSplit.isNeeded) MAX_PAGES_AT_ONCE_MATCHING else MAX_PAGES_AT_ONCE
 
 		fun showPending() {
 			if (pending.isEmpty()) {
@@ -263,15 +303,17 @@ open class RemoteListViewModel @Inject constructor(
 		do {
 			val page = loadPage(filterState, append = append || pages > 0, mayStartVerification && pages == 0)
 			for (chunk in page.skipNsfwIfNeeded().chunked(CHECK_CHUNK_SIZE)) {
-				pending += emptyMangaFilter.filter(chunk)
+				pending += emptyMangaFilter.filter(tagMatchFilter.filter(chunk, tagSplit))
 				if (SystemClock.elapsedRealtime() - lastShownAt >= SHOW_MIN_INTERVAL) {
 					showPending()
 				}
 			}
 			showPending()
 			pages++
-		} while (hasNextPage.value && pages < MAX_PAGES_AT_ONCE && (count < MIN_SHOWN_AT_ONCE || isEndReached))
-		if (count == 0 && !append) {
+		} while (hasNextPage.value && pages < maxPages && (count < MIN_SHOWN_AT_ONCE || isEndReached))
+		// Before the list is shown, which tells from this whether to offer to look further
+		canKeepLooking = tagSplit.isNeeded && hasNextPage.value && count < MIN_SHOWN_AT_ONCE
+		if (count == 0 && (!append || mangaList.value == null)) {
 			mangaList.value = emptyList()
 		}
 		if (count < MIN_SHOWN_AT_ONCE) {
@@ -292,7 +334,8 @@ open class RemoteListViewModel @Inject constructor(
 	): List<Manga> {
 		val offset = if (append) sourceList.size else 0
 		return try {
-			repository.getList(offset = offset, order = filterState.sortOrder, filter = filterState.listFilter)
+			val filter = TagSplit.of(filterState.listFilter, repository.filterCapabilities).request
+			repository.getList(offset = offset, order = filterState.sortOrder, filter = filter)
 		} catch (e: Exception) {
 			val cfException = e.findCloudFlareException() ?: throw e
 			// Only fire the auto-resolve handoff if the per-source "Disable automatic CAPTCHA solving"
@@ -319,8 +362,16 @@ open class RemoteListViewModel @Inject constructor(
 	protected open fun createEmptyState(canResetFilter: Boolean) = EmptyState(
 		icon = R.drawable.ic_empty_common,
 		textPrimary = R.string.nothing_found,
-		textSecondary = if (sourceList.isNotEmpty()) R.string.text_hidden_by_content_filters else 0,
-		actionStringRes = if (canResetFilter) R.string.reset_filter else 0,
+		textSecondary = when {
+			canKeepLooking -> R.string.tags_nothing_yet
+			sourceList.isNotEmpty() -> R.string.text_hidden_by_content_filters
+			else -> 0
+		},
+		actionStringRes = when {
+			canKeepLooking -> R.string.tags_keep_looking
+			canResetFilter -> R.string.reset_filter
+			else -> 0
+		},
 	)
 
 	protected open suspend fun onBuildList(list: MutableList<ListModel>) = Unit
@@ -332,6 +383,9 @@ open class RemoteListViewModel @Inject constructor(
 	) = mangaListMapper.toListModelList(destination, manga, mode)
 
 	protected open fun getFooter(): ButtonFooter? {
+		if (canKeepLooking) {
+			return ButtonFooter(R.string.tags_keep_looking)
+		}
 		val filter = filterCoordinator.snapshot().listFilter
 		val hasQuery = !filter.query.isNullOrEmpty()
 		val hasAuthor = !filter.author.isNullOrEmpty()
@@ -350,7 +404,7 @@ open class RemoteListViewModel @Inject constructor(
 		randomJob = launchLoadingJob(Dispatchers.Default) {
 			isRandomLoading.value = true
 			try {
-				val filter = filterCoordinator.snapshot().listFilter
+				val filter = TagSplit.of(filterCoordinator.snapshot().listFilter, repository.filterCapabilities).request
 				val manga = if (filter.isNotEmpty()) {
 					exploreRepository.findRandomManga(
 						source = source,

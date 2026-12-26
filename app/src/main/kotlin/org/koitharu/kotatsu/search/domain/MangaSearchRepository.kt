@@ -34,6 +34,7 @@ import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.util.levenshteinDistance
 import org.koitharu.kotatsu.parsers.util.mapToSet
+import org.koitharu.kotatsu.privatespace.domain.PrivateSpace
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.MangaSource as mangaSourceOf
 import org.koitharu.kotatsu.search.ui.MangaSuggestionsProvider
@@ -52,6 +53,7 @@ class MangaSearchRepository @Inject constructor(
 	@ApplicationContext private val context: Context,
 	private val recentSuggestions: SearchRecentSuggestions,
 	private val settings: AppSettings,
+	private val privateSpace: PrivateSpace,
 ) {
 
 	/**
@@ -284,7 +286,9 @@ class MangaSearchRepository @Inject constructor(
 			SearchSuggestionScope.FAVOURITES -> db.getFavouritesDao().filter(query, limit, context)
 			SearchSuggestionScope.ALL -> return getMangaSuggestion(query, limit, source)
 		}
+		val libraryScope = privateSpace.currentScope()
 		return entities.asSequence()
+			.filter { libraryScope.accepts(it.manga.id) }
 			.filterNot { settings.isNsfwContentDisabled && it.manga.isNsfw }
 			.map { it.toManga() }
 			.sortedBy { it.title.levenshteinDistance(query) }
@@ -297,6 +301,10 @@ class MangaSearchRepository @Inject constructor(
 		else -> db.getMangaDao().searchByTitle("%$query%", limit)
 	}.let {
 		if (settings.isNsfwContentDisabled) it.filterNot { x -> x.manga.isNsfw } else it
+	}.let {
+		// Any title that was ever opened is offered here, so those of the space are left out while it is closed
+		val libraryScope = privateSpace.currentScope()
+		if (libraryScope.isPrivate) it else it.filterNot { x -> x.manga.id in libraryScope.privateIds }
 	}.map {
 		it.toManga()
 	}.sortedBy { x ->

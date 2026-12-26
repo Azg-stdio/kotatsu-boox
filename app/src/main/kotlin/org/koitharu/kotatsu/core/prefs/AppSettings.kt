@@ -412,8 +412,9 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val progressIndicatorMode: ProgressIndicatorMode
 		get() = prefs.getEnumValue(KEY_PROGRESS_INDICATORS, ProgressIndicatorMode.PERCENT_READ)
 
+	/** Never in the private space, which is there to keep what is read in it. */
 	var incognitoModeForNsfw: TriStateOption
-		get() = prefs.getEnumValue(KEY_INCOGNITO_NSFW, TriStateOption.ASK)
+		get() = if (isPrivateSpaceOpen) TriStateOption.DISABLED else prefs.getEnumValue(KEY_INCOGNITO_NSFW, TriStateOption.ASK)
 		set(value) = prefs.edit { putEnumValue(KEY_INCOGNITO_NSFW, value) }
 
 	fun isNsfwIncognitoDisabledFor(mangaId: Long): Boolean {
@@ -799,6 +800,35 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		return updated
 	}
 
+	val isPrivateSpaceOpen: Boolean
+		get() = prefs.getBoolean(KEY_PRIVATE_SPACE_OPEN, false)
+
+	/** A hash of the PIN that opens the private space, or null if it opens without one. */
+	var privateSpacePinHash: String?
+		get() = prefs.getString(KEY_PRIVATE_SPACE_PIN, null)
+		set(value) = prefs.edit { if (value != null) putString(KEY_PRIVATE_SPACE_PIN, value) else remove(KEY_PRIVATE_SPACE_PIN) }
+
+	/**
+	 * Inside and outside the private space each keep their own choice about adult content, which starts as shown inside.
+	 * The one in use is always the one in [KEY_DISABLE_NSFW], so that everything that already looks at it follows.
+	 */
+	fun setPrivateSpaceOpen(open: Boolean) {
+		if (open == isPrivateSpaceOpen) {
+			return
+		}
+		val current = isNsfwContentDisabled
+		prefs.edit {
+			if (open) {
+				putBoolean(KEY_PRIVATE_SPACE_OUTSIDE_NO_NSFW, current)
+				putBoolean(KEY_DISABLE_NSFW, prefs.getBoolean(KEY_PRIVATE_SPACE_NO_NSFW, false))
+			} else {
+				putBoolean(KEY_PRIVATE_SPACE_NO_NSFW, current)
+				putBoolean(KEY_DISABLE_NSFW, prefs.getBoolean(KEY_PRIVATE_SPACE_OUTSIDE_NO_NSFW, current))
+			}
+			putBoolean(KEY_PRIVATE_SPACE_OPEN, open)
+		}
+	}
+
 	@get:FloatRange(from = 0.0, to = 0.5)
 	val defaultWebtoonZoomOut: Float
 		get() = prefs.getInt(KEY_WEBTOON_ZOOM_OUT, 0).coerceIn(0, 50) / 100f
@@ -1120,6 +1150,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			KEY_WEBTOON_CUT_AT_GAPS,
 			KEY_WEBTOON_VARIABLE_ZOOM,
 			KEY_WEBTOON_ZOOM_OUT,
+			KEY_PRIVATE_SPACE_OPEN,
+			KEY_PRIVATE_SPACE_PIN,
+			KEY_PRIVATE_SPACE_NO_NSFW,
+			KEY_PRIVATE_SPACE_OUTSIDE_NO_NSFW,
 		)
 
 		/** In percent, and a step of the slider in the settings. */
@@ -1269,6 +1303,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_WEBTOON_VARIABLE_ZOOM = "webtoon_variable_zoom"
 		const val KEY_WEBTOON_ZOOM = "webtoon_zoom"
 		const val KEY_WEBTOON_ZOOM_OUT = "webtoon_zoom_out"
+		const val KEY_PRIVATE_SPACE_OPEN = "private_space_open"
+		const val KEY_PRIVATE_SPACE_PIN = "private_space_pin"
+		const val KEY_PRIVATE_SPACE_NO_NSFW = "private_space_no_nsfw"
+		const val KEY_PRIVATE_SPACE_OUTSIDE_NO_NSFW = "private_space_outside_no_nsfw"
 		const val KEY_WEBTOON_PULL_GESTURE = "webtoon_pull_gesture"
 		const val KEY_READER_ERASE_GESTURE = "reader_erase_gesture"
 		const val KEY_ERASE_TUTORIAL = "erase_tutorial"

@@ -47,7 +47,7 @@ class RecentListFactory(
 
 	override fun onDataSetChanged() {
 		val data = if (settings.appPassword.isNullOrEmpty()) {
-			runBlocking { historyRepository.getList(0, 10) }
+			runBlocking { historyRepository.getList(0, 10, outside = true) }
 		} else {
 			emptyList()
 		}

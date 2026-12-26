@@ -154,4 +154,30 @@
 	<string name="finder_theme_revenge">Venganza</string>
 	<string name="finder_theme_survival">Supervivencia</string>
 	<string name="finder_theme_military">Militar</string>
+	<!-- Espacio privado -->
+	<string name="private_space">Espacio privado</string>
+	<string name="private_space_is_open">Espacio privado (abierto)</string>
+	<string name="private_space_summary">Una biblioteca aparte. Mientras está abierto, el historial, los favoritos y lo demás muestran solo lo que lees o guardas en él, y tiene su propia elección sobre el contenido para adultos. Sus títulos se quedan en este dispositivo y no se sincronizan.</string>
+	<string name="private_space_open">Abrir</string>
+	<string name="private_space_close">Cerrar el espacio privado</string>
+	<string name="private_space_pin">PIN</string>
+	<string name="private_space_set_pin">Poner un PIN</string>
+	<string name="private_space_change_pin">Cambiar el PIN</string>
+	<string name="private_space_remove_pin">Quitar el PIN</string>
+	<string name="private_space_pin_summary">Con un PIN, el espacio se cierra solo al salir de la aplicación.</string>
+	<string name="private_space_pin_set">PIN puesto</string>
+	<string name="private_space_pin_removed">PIN quitado</string>
+	<string name="private_space_pin_too_short">El PIN necesita al menos 4 cifras</string>
+	<string name="private_space_wrong_pin">PIN incorrecto</string>
+	<string name="private_space_search_hint">Buscar · espacio privado</string>
+	<string name="private_space_move_in">Mover al espacio privado</string>
+	<string name="private_space_move_out">Sacar del espacio privado</string>
+	<string name="private_space_moved_in">Movido al espacio privado</string>
+	<string name="private_space_moved_out">Sacado del espacio privado</string>
+	<!-- Varias etiquetas en cualquier fuente -->
+	<string name="tags_add_to">Añadir a: %s</string>
+	<string name="tags_leave_out_of">Excluir de: %s</string>
+	<string name="tags_this_list">esta lista</string>
+	<string name="tags_keep_looking">Seguir buscando</string>
+	<string name="tags_nothing_yet">Ninguno de los títulos vistos hasta ahora tiene todas estas etiquetas. Esta fuente solo acepta una etiqueta a la vez, así que las demás se comprueban aquí.</string>
 </resources>

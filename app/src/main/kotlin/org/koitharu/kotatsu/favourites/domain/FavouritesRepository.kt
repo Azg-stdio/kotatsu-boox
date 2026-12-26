@@ -6,6 +6,7 @@ import dagger.Reusable
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -39,6 +40,7 @@ import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.util.levenshteinDistance
+import org.koitharu.kotatsu.privatespace.domain.PrivateSpace
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.sync.domain.SyncController
 import java.util.EnumSet
@@ -50,15 +52,24 @@ class FavouritesRepository @Inject constructor(
 	private val localObserver: LocalFavoritesObserver,
 	private val syncController: SyncController,
 	@ApplicationContext private val context: Context,
+	private val privateSpace: PrivateSpace,
 ) {
 
+	/** Outside the private space, for the widget on the home screen. */
 	suspend fun getAllManga(): List<Manga> {
-		val entities = db.getFavouritesDao().findAll()
+		val scope = privateSpace.currentOutsideScope()
+		val entities = db.getFavouritesDao().findAll().filter { scope.accepts(it.manga.id) }
 		return entities.toMangaList()
 	}
 
+	/** Outside the private space, as what it is used for is worked out in the background. */
 	suspend fun getLastManga(limit: Int): List<Manga> {
-		val entities = db.getFavouritesDao().findLast(limit)
+		val scope = privateSpace.currentOutsideScope()
+		val entities = if (scope.isUnrestricted) {
+			db.getFavouritesDao().findLast(limit)
+		} else {
+			db.getFavouritesDao().findLast(limit + scope.privateIds.size).filter { scope.accepts(it.manga.id) }.take(limit)
+		}
 		return entities.toMangaList()
 	}
 
@@ -72,7 +83,8 @@ class FavouritesRepository @Inject constructor(
 			SearchKind.AUTHOR -> dao.searchByAuthor(q, limit)
 			SearchKind.TAG -> dao.searchByTag(q, limit)
 		}
-		return entities.toMangaList()
+		val scope = privateSpace.currentScope()
+		return entities.filter { scope.accepts(it.manga.id) }.toMangaList()
 	}
 
 	fun observeAll(
@@ -80,6 +92,15 @@ class FavouritesRepository @Inject constructor(
 		filterOptions: Set<ListFilterOption>,
 		limit: Int,
 		searchQuery: String = "",
+	): Flow<List<Manga>> = privateSpace.libraryScope.flatMapLatest { scope ->
+		observeAllImpl(order, filterOptions + scope, limit, searchQuery)
+	}
+
+	private fun observeAllImpl(
+		order: ListSortOrder,
+		filterOptions: Set<ListFilterOption>,
+		limit: Int,
+		searchQuery: String,
 	): Flow<List<Manga>> {
 		if (ListFilterOption.Downloaded in filterOptions) {
 			return localObserver.observeAll(order, filterOptions, limit).filterByQuery(searchQuery)
@@ -98,8 +119,10 @@ class FavouritesRepository @Inject constructor(
 		map { list -> list.filter { LibraryQueryMatcher.matchesManga(it, query, context) } }
 	}
 
-	suspend fun getManga(categoryId: Long): List<Manga> {
-		val entities = db.getFavouritesDao().findAll(categoryId)
+	/** @param outside for what is seen outside the app, which never shows the private space */
+	suspend fun getManga(categoryId: Long, outside: Boolean = false): List<Manga> {
+		val scope = if (outside) privateSpace.currentOutsideScope() else privateSpace.currentScope()
+		val entities = db.getFavouritesDao().findAll(categoryId).filter { scope.accepts(it.manga.id) }
 		return entities.toMangaList()
 	}
 
@@ -109,6 +132,16 @@ class FavouritesRepository @Inject constructor(
 		filterOptions: Set<ListFilterOption>,
 		limit: Int,
 		searchQuery: String = "",
+	): Flow<List<Manga>> = privateSpace.libraryScope.flatMapLatest { scope ->
+		observeAllImpl(categoryId, order, filterOptions + scope, limit, searchQuery)
+	}
+
+	private fun observeAllImpl(
+		categoryId: Long,
+		order: ListSortOrder,
+		filterOptions: Set<ListFilterOption>,
+		limit: Int,
+		searchQuery: String,
 	): Flow<List<Manga>> {
 		if (ListFilterOption.Downloaded in filterOptions) {
 			return localObserver.observeAll(categoryId, order, filterOptions, limit).filterByQuery(searchQuery)
@@ -128,8 +161,13 @@ class FavouritesRepository @Inject constructor(
 	}
 
 	fun observeMangaCount(): Flow<Int> {
-		return db.getFavouritesDao().observeMangaCount()
-			.distinctUntilChanged()
+		return privateSpace.libraryScope.flatMapLatest { scope ->
+			if (scope.isUnrestricted) {
+				db.getFavouritesDao().observeMangaCount()
+			} else {
+				db.getFavouritesDao().observeMangaIds().map { ids -> ids.count(scope::accepts) }
+			}
+		}.distinctUntilChanged()
 	}
 
 	suspend fun findPopularTagTitles(categoryId: Long, limit: Int): List<String> {
@@ -155,11 +193,14 @@ class FavouritesRepository @Inject constructor(
 	}
 
 	fun observeCategoriesWithCovers(): Flow<Map<FavouriteCategory, List<Cover>>> {
-		return db.invalidationTracker.createFlow(
-			TABLE_FAVOURITES,
-			TABLE_FAVOURITE_CATEGORIES,
-			emitInitialState = true,
-		).mapLatest {
+		return combine(
+			db.invalidationTracker.createFlow(
+				TABLE_FAVOURITES,
+				TABLE_FAVOURITE_CATEGORIES,
+				emitInitialState = true,
+			),
+			privateSpace.libraryScope,
+		) { _, scope -> scope.takeUnless { it.isUnrestricted } }.mapLatest { scope ->
 			db.withTransaction {
 				val categories = db.getFavouriteCategoriesDao().findAll()
 				val res = LinkedHashMap<FavouriteCategory, List<Cover>>(categories.size)
@@ -168,6 +209,7 @@ class FavouritesRepository @Inject constructor(
 					res[cat] = db.getFavouritesDao().findCovers(
 						categoryId = cat.id,
 						order = cat.order,
+						scope = scope,
 					)
 				}
 				res
@@ -176,7 +218,7 @@ class FavouritesRepository @Inject constructor(
 	}
 
 	suspend fun getAllFavoritesCovers(order: ListSortOrder, limit: Int): List<Cover> {
-		return db.getFavouritesDao().findCovers(order, limit)
+		return db.getFavouritesDao().findCovers(order, limit, privateSpace.currentScope().takeUnless { it.isUnrestricted })
 	}
 
 	fun observeCategory(id: Long): Flow<FavouriteCategory?> {
@@ -297,6 +339,9 @@ class FavouritesRepository @Inject constructor(
 	}
 
 	suspend fun addToCategory(categoryId: Long, mangas: Collection<Manga>) {
+		for (manga in mangas) {
+			privateSpace.onAddedToLibrary(manga.id)
+		}
 		db.withTransaction {
 			for (manga in mangas) {
 				val tags = manga.tags.toEntities()

@@ -29,12 +29,14 @@ import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.toBitmapOrNull
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
+import org.koitharu.kotatsu.privatespace.domain.PrivateSpace
 import javax.inject.Inject
 
 class TrackerNotificationHelper @Inject constructor(
 	@LocalizedAppContext private val applicationContext: Context,
 	private val settings: AppSettings,
 	private val coil: ImageLoader,
+	private val privateSpace: PrivateSpace,
 ) {
 
 	fun getAreNotificationsEnabled(): Boolean {
@@ -56,6 +58,10 @@ class TrackerNotificationHelper @Inject constructor(
 			return null
 		}
 		if (manga.isNsfw() && (settings.isTrackerNsfwDisabled || settings.isNsfwContentDisabled)) {
+			return null
+		}
+		// A notification can be seen by anyone, whether the space is open or not
+		if (privateSpace.isPrivate(manga.id)) {
 			return null
 		}
 		val id = manga.url.hashCode()

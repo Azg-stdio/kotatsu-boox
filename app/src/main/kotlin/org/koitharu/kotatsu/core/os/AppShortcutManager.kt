@@ -154,7 +154,7 @@ class AppShortcutManager @Inject constructor(
 		// Over-fetch when filtering, so a run of adult titles at the top of the history does not leave
 		// the launcher with only one or two shortcuts.
 		val limit = if (skipNsfw) maxShortcuts * HISTORY_OVERFETCH else maxShortcuts
-		val shortcuts = historyRepository.getList(0, limit)
+		val shortcuts = historyRepository.getList(0, limit, outside = true)
 			.filter { x -> x.title.isNotEmpty() && (!skipNsfw || !x.isNsfw()) }
 			.take(maxShortcuts)
 			.map { buildShortcutInfo(it) }

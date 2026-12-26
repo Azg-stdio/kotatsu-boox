@@ -113,6 +113,7 @@ import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.parsers.util.toTitleCase
+import org.koitharu.kotatsu.privatespace.ui.PrivateMangaMenuProvider
 import org.koitharu.kotatsu.scrobbling.common.data.TrackingPendingStore
 import org.koitharu.kotatsu.scrobbling.common.domain.Scrobbler
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
@@ -259,6 +260,7 @@ class DetailsActivity :
 			appShortcutManager = shortcutManager,
 		)
 		addMenuProvider(menuProvider)
+		addMenuProvider(PrivateMangaMenuProvider(this) { viewModel.getMangaOrNull()?.id })
 		lifecycleScope.launch {
 			repeatOnLifecycle(Lifecycle.State.RESUMED) {
 				trackingPendingStore.enqueued.collect { match ->

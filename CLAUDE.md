@@ -59,6 +59,8 @@ adapter delegates. Compose is used on a few of them only. Below, paths are under
 | `scrobbling` | Trackers: AniList, MyAnimeList, MangaBaka, Kitsu and others |
 | `sourcescore` | Upstream's community server, and how reliable each source is (`SourceRanker`) |
 | `alternatives` | Finds a title in other sources |
+| `privatespace` | A library of its own (`PrivateSpace`), kept in a database of its own. Lists of the library add its `LibraryScope` |
+| `filter/domain` | `TagSplit` and `TagMatchFilter`: several tags, and tags left out, on sources that cannot do it, checked on the device |
 
 The sources themselves are not here. They are in
 [kotatsu-parsers-redo](https://github.com/Kotatsu-Redo/kotatsu-parsers-redo), pinned as `parsers` in
@@ -85,6 +87,11 @@ so make dialogs with `buildAlertDialog` or `BigButtonsAlertDialog`, which have a
   only a few are shown. If a source does not answer, the title is shown.
 
 Favourites and history are never filtered by language.
+
+**The private space.** Anything that lists the reader's own titles (history, favourites, bookmarks, updates, search in the
+library) has to keep to `PrivateSpace.libraryScope`: in SQL with `LibraryScope` as a filter option, where there is a limit,
+or in Kotlin with `accepts`. Widgets, shortcuts, notifications and anything worked out in the background use
+`outsideScope`, which never shows the space. The sync leaves its titles out both ways.
 
 **Sources are other people's websites.** Limit how many requests run at once, set a timeout for each, and let one failing
 source cost only its own results. `DiscoverRepository` is a good example. Use `runCatchingCancellable`, since plain

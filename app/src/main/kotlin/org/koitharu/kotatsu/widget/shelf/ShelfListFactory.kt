@@ -55,7 +55,7 @@ class ShelfListFactory(
 				if (category == 0L) {
 					favouritesRepository.getAllManga()
 				} else {
-					favouritesRepository.getManga(category)
+					favouritesRepository.getManga(category, outside = true)
 				}
 			}
 		} else {

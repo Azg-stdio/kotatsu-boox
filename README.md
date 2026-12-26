@@ -66,6 +66,19 @@ The tags are made by readers, so now and then a title is missing or out of place
 
 Favourites and history are never filtered by language.
 
+**Tags on any source.** A list can ask for several tags, and leave some out, even where the source takes only one tag at a
+time. The source is asked for the first, and the app checks the others, opening the page of a title when its list does not
+say. That is slower and asks the site for more, so it stops after a few pages and offers to keep looking. Tapping a tag of a
+title found in a list offers to add it to that list, or to leave it out, as one goes from tag to tag on a website.
+
+**Private space**, in the menu of the main screen: a library of its own. While it is open, history, favourites, bookmarks,
+updates and search show only what was read or saved in it, and it has its own choice about adult content, which starts as
+shown. While it is closed, its titles are nowhere to be seen, not even in widgets, shortcuts or notifications. A title goes
+in when it is first read, saved or bookmarked with the space open, or from *Move to private space* in its menu. A PIN is
+optional, and with one the space closes when you leave the app. Its titles stay on the device and are not synced, though
+those that were synced before they were moved in stay on the server and on the phone until removed there. Backups made on
+the device include them, as ordinary titles.
+
 **For using it next to a phone**
 
 - History and favourites also sync when the app is opened, since an e-reader is asleep most of the time

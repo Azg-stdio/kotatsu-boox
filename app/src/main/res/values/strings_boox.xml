@@ -156,4 +156,30 @@
 	<string name="finder_theme_revenge">Revenge</string>
 	<string name="finder_theme_survival">Survival</string>
 	<string name="finder_theme_military">Military</string>
+	<!-- Private space -->
+	<string name="private_space">Private space</string>
+	<string name="private_space_is_open">Private space (open)</string>
+	<string name="private_space_summary">A library of its own. While it is open, History, Favourites and the rest show only what you read or save in it, and it keeps its own choice about adult content. Its titles stay on this device and are not synced.</string>
+	<string name="private_space_open">Open</string>
+	<string name="private_space_close">Close private space</string>
+	<string name="private_space_pin">PIN</string>
+	<string name="private_space_set_pin">Set a PIN</string>
+	<string name="private_space_change_pin">Change the PIN</string>
+	<string name="private_space_remove_pin">Remove the PIN</string>
+	<string name="private_space_pin_summary">With a PIN, the space closes by itself when you leave the app.</string>
+	<string name="private_space_pin_set">PIN set</string>
+	<string name="private_space_pin_removed">PIN removed</string>
+	<string name="private_space_pin_too_short">The PIN needs at least 4 digits</string>
+	<string name="private_space_wrong_pin">Wrong PIN</string>
+	<string name="private_space_search_hint">Search · private space</string>
+	<string name="private_space_move_in">Move to private space</string>
+	<string name="private_space_move_out">Take out of private space</string>
+	<string name="private_space_moved_in">Moved to the private space</string>
+	<string name="private_space_moved_out">Taken out of the private space</string>
+	<!-- Several tags on any source -->
+	<string name="tags_add_to">Add to: %s</string>
+	<string name="tags_leave_out_of">Leave out of: %s</string>
+	<string name="tags_this_list">this list</string>
+	<string name="tags_keep_looking">Keep looking</string>
+	<string name="tags_nothing_yet">None of the titles looked at so far has all these tags. This source takes one tag at a time, so the others are checked here.</string>
 </resources>

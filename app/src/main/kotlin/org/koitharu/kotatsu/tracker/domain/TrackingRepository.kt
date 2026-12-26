@@ -8,6 +8,7 @@ import dagger.Reusable
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.db.entity.toManga
@@ -23,6 +24,7 @@ import org.koitharu.kotatsu.parsers.config.ConfigKey
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.ifZero
+import org.koitharu.kotatsu.privatespace.domain.PrivateSpace
 import org.koitharu.kotatsu.tracker.data.TrackEntity
 import org.koitharu.kotatsu.tracker.data.TrackLogEntity
 import org.koitharu.kotatsu.tracker.data.toTrackingLogItem
@@ -43,6 +45,7 @@ class TrackingRepository @Inject constructor(
 	private val progressUpdateUseCase: ProgressUpdateUseCase,
 	@ApplicationContext private val context: Context,
 	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val privateSpace: PrivateSpace,
 ) {
 
 	private var isGcCalled = AtomicBoolean(false)
@@ -70,16 +73,17 @@ class TrackingRepository @Inject constructor(
 	}
 
 	fun observeUpdatedManga(limit: Int, filterOptions: Set<ListFilterOption>): Flow<List<MangaTracking>> {
-		return db.getTracksDao().observeUpdatedManga(limit, filterOptions)
-			.mapItems {
-				MangaTracking(
-					manga = it.manga.toManga(it.tags.toMangaTags(), null),
-					lastChapterId = it.track.lastChapterId,
-					lastCheck = it.track.lastCheckTime.toInstantOrNull(),
-					lastChapterDate = it.track.lastChapterDate.toInstantOrNull(),
-					newChapters = it.track.newChapters,
-				)
-			}.distinctUntilChanged()
+		return privateSpace.libraryScope.flatMapLatest { scope ->
+			db.getTracksDao().observeUpdatedManga(limit, filterOptions + scope)
+		}.mapItems {
+			MangaTracking(
+				manga = it.manga.toManga(it.tags.toMangaTags(), null),
+				lastChapterId = it.track.lastChapterId,
+				lastCheck = it.track.lastCheckTime.toInstantOrNull(),
+				lastChapterDate = it.track.lastChapterDate.toInstantOrNull(),
+				newChapters = it.track.newChapters,
+			)
+		}.distinctUntilChanged()
 			.onStart { gcIfNotCalled() }
 	}
 
@@ -205,8 +209,9 @@ class TrackingRepository @Inject constructor(
 	}
 
 	fun observeTrackingLog(limit: Int, filterOptions: Set<ListFilterOption>): Flow<List<TrackingLogItem>> {
-		return db.getTrackLogsDao().observeAll(limit, filterOptions)
-			.mapItems { it.toTrackingLogItem() }
+		return privateSpace.libraryScope.flatMapLatest { scope ->
+			db.getTrackLogsDao().observeAll(limit, filterOptions + scope)
+		}.mapItems { it.toTrackingLogItem() }
 			.onStart { gcIfNotCalled() }
 	}
 

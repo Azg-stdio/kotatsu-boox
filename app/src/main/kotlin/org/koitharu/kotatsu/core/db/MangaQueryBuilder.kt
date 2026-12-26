@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.core.db
 
 import androidx.sqlite.db.SimpleSQLiteQuery
+import org.koitharu.kotatsu.list.domain.LibraryScope
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import java.util.LinkedList
 
@@ -101,6 +102,7 @@ class MangaQueryBuilder(
 
 	private fun getConditionOrThrow(option: ListFilterOption): String = when (option) {
 		is ListFilterOption.Inverted -> "NOT(${getConditionOrThrow(option.option)})"
+		is LibraryScope -> option.sqlCondition(table)
 		else -> requireNotNull(conditionCallback.getCondition(option)) {
 			"Unsupported filter option $option"
 		}

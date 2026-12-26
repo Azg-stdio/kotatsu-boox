@@ -22,6 +22,7 @@ import org.koitharu.kotatsu.core.db.librarySearchCondition
 import org.koitharu.kotatsu.core.db.TABLE_FAVOURITES
 import org.koitharu.kotatsu.core.db.entity.MangaWithTags
 import org.koitharu.kotatsu.favourites.domain.model.Cover
+import org.koitharu.kotatsu.list.domain.LibraryScope
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.domain.ReadingProgress.Companion.PROGRESS_COMPLETED
@@ -148,28 +149,31 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 			.build(),
 	)
 
-	suspend fun findCovers(categoryId: Long, order: ListSortOrder): List<Cover> {
+	/** @param scope of the private space, or null for every title */
+	suspend fun findCovers(categoryId: Long, order: ListSortOrder, scope: LibraryScope? = null): List<Cover> {
 		val orderBy = getOrderBy(order)
+		val inScope = scope?.let { " AND " + it.sqlCondition(TABLE_FAVOURITES) }.orEmpty()
 
 		@Language("RoomSql")
 		val query = SimpleSQLiteQuery(
 			"SELECT manga.cover_url AS url, manga.source AS source FROM favourites " +
 				"LEFT JOIN manga ON favourites.manga_id = manga.manga_id " +
-				"WHERE favourites.category_id = ? AND deleted_at = 0 ORDER BY $orderBy",
+				"WHERE favourites.category_id = ? AND deleted_at = 0$inScope ORDER BY $orderBy",
 			arrayOf<Any>(categoryId),
 		)
 		return findCoversImpl(query)
 	}
 
-	suspend fun findCovers(order: ListSortOrder, limit: Int): List<Cover> {
+	suspend fun findCovers(order: ListSortOrder, limit: Int, scope: LibraryScope? = null): List<Cover> {
 		val orderBy = getOrderBy(order)
+		val inScope = scope?.let { " AND " + it.sqlCondition(TABLE_FAVOURITES) }.orEmpty()
 
 		@Language("RoomSql")
 		val query = SimpleSQLiteQuery(
 			"SELECT manga.cover_url AS url, manga.source AS source FROM favourites " +
 				"LEFT JOIN manga ON favourites.manga_id = manga.manga_id " +
 				"WHERE deleted_at = 0 AND " +
-				"(SELECT show_in_lib FROM favourite_categories WHERE favourite_categories.category_id = favourites.category_id) = 1 " +
+				"(SELECT show_in_lib FROM favourite_categories WHERE favourite_categories.category_id = favourites.category_id) = 1$inScope " +
 				"GROUP BY manga.manga_id ORDER BY $orderBy LIMIT ?",
 			arrayOf<Any>(limit),
 		)
@@ -178,6 +182,9 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 
 	@Query("SELECT COUNT(DISTINCT manga_id) FROM favourites WHERE deleted_at = 0")
 	abstract fun observeMangaCount(): Flow<Int>
+
+	@Query("SELECT DISTINCT manga_id FROM favourites WHERE deleted_at = 0")
+	abstract fun observeMangaIds(): Flow<List<Long>>
 
 	@Query("SELECT * FROM favourites WHERE manga_id = :mangaId AND deleted_at = 0")
 	abstract suspend fun findAllRaw(mangaId: Long): List<FavouriteEntity>

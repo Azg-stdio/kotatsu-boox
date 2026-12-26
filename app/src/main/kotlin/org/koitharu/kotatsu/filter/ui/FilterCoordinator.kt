@@ -103,26 +103,23 @@ class FilterCoordinator @Inject constructor(
         )
     }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
 
-    val tagsExcluded: StateFlow<FilterProperty<MangaTag>> = if (capabilities.isTagsExclusionSupported) {
-        combine(
-            getBottomTags(TAGS_LIMIT),
-            currentListFilter.distinctUntilChangedBy { it.tagsExclude },
-        ) { available, selected ->
-            available.fold(
-                onSuccess = {
-                    FilterProperty(
-                        availableItems = it.addFirstDistinct(selected.tagsExclude),
-                        selectedItems = selected.tagsExclude,
-                    )
-                },
-                onFailure = {
-                    FilterProperty.error(it)
-                },
-            )
-        }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
-    } else {
-        MutableStateFlow(FilterProperty.EMPTY)
-    }
+    // Every source can leave tags out, and take several: what it cannot do itself is done by TagMatchFilter
+    val tagsExcluded: StateFlow<FilterProperty<MangaTag>> = combine(
+        getBottomTags(TAGS_LIMIT),
+        currentListFilter.distinctUntilChangedBy { it.tagsExclude },
+    ) { available, selected ->
+        available.fold(
+            onSuccess = {
+                FilterProperty(
+                    availableItems = it.addFirstDistinct(selected.tagsExclude),
+                    selectedItems = selected.tagsExclude,
+                )
+            },
+            onFailure = {
+                FilterProperty.error(it)
+            },
+        )
+    }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
 
     val authors: StateFlow<FilterProperty<String>> = if (capabilities.isAuthorSearchSupported) {
         combine(
@@ -419,11 +416,7 @@ class FilterCoordinator @Inject constructor(
 
     fun toggleTag(value: MangaTag, isSelected: Boolean) {
         currentListFilter.update { oldValue ->
-            val newTags = if (capabilities.isMultipleTagsSupported) {
-                if (isSelected) oldValue.tags + value else oldValue.tags - value
-            } else {
-                if (isSelected) setOf(value) else emptySet()
-            }
+            val newTags = if (isSelected) oldValue.tags + value else oldValue.tags - value
             oldValue.copy(
                 tags = newTags,
                 tagsExclude = oldValue.tagsExclude - newTags,
@@ -434,11 +427,7 @@ class FilterCoordinator @Inject constructor(
 
     fun toggleTagExclude(value: MangaTag, isSelected: Boolean) {
         currentListFilter.update { oldValue ->
-            val newTagsExclude = if (capabilities.isMultipleTagsSupported) {
-                if (isSelected) oldValue.tagsExclude + value else oldValue.tagsExclude - value
-            } else {
-                if (isSelected) setOf(value) else emptySet()
-            }
+            val newTagsExclude = if (isSelected) oldValue.tagsExclude + value else oldValue.tagsExclude - value
             oldValue.copy(
                 tags = oldValue.tags - newTagsExclude,
                 tagsExclude = newTagsExclude,

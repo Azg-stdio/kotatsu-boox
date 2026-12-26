@@ -11,6 +11,7 @@ import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.history.data.LibraryRow
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
+import org.koitharu.kotatsu.privatespace.domain.PrivateSpace
 import org.koitharu.kotatsu.sourcescore.data.CommunityDatabase
 import org.koitharu.kotatsu.suggestions.domain.SuggestionRanking
 import java.time.Duration
@@ -53,6 +54,7 @@ class ReaderProfiles @Inject constructor(
 	@ApplicationContext private val context: Context,
 	private val db: MangaDatabase,
 	private val communityDb: CommunityDatabase,
+	private val privateSpace: PrivateSpace,
 ) {
 
 	private val lock = Mutex()
@@ -67,13 +69,16 @@ class ReaderProfiles @Inject constructor(
 	 */
 	suspend fun get(): ReaderProfile = lock.withLock {
 		val ratingsVersion = runCatchingCancellable { communityDb.getUserRatingDao().getVersion() }.getOrDefault("")
-		val version = db.getHistoryDao().getLibraryVersion() + "/" + db.getFavouritesDao().getLibraryVersion() + "/" + ratingsVersion
+		// The titles of the private space say nothing about what is liked outside it
+		val libraryScope = privateSpace.currentOutsideScope()
+		val version = db.getHistoryDao().getLibraryVersion() + "/" + db.getFavouritesDao().getLibraryVersion() + "/" +
+			ratingsVersion + "/" + libraryScope.privateIds.hashCode()
 		val known = current
 		if (known != null && version == currentVersion) {
 			return@withLock known
 		}
-		val read = db.getHistoryDao().findLibraryRows()
-		val saved = db.getFavouritesDao().findLibraryRows()
+		val read = db.getHistoryDao().findLibraryRows().filter { libraryScope.accepts(it.id) }
+		val saved = db.getFavouritesDao().findLibraryRows().filter { libraryScope.accepts(it.id) }
 		val pages = db.getStatsDao().findPagesPerManga().associate { it.mangaId to it.pages }
 		val ratings = runCatchingCancellable {
 			communityDb.getUserRatingDao().findEntryRatings().associate { (it.source to it.sourceKey) to it.value }

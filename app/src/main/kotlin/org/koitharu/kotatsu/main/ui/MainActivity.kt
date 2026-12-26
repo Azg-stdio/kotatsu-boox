@@ -78,6 +78,7 @@ import org.koitharu.kotatsu.local.ui.LocalStorageCleanupWorker
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.main.ui.owners.BottomNavOwner
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.privatespace.ui.PrivateSpaceMenuProvider
 import org.koitharu.kotatsu.remotelist.ui.MangaSearchMenuProvider
 import org.koitharu.kotatsu.search.ui.suggestion.SearchSuggestionItemCallback
 import org.koitharu.kotatsu.search.ui.suggestion.SearchSuggestionListenerImpl
@@ -215,6 +216,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 				},
 			),
 		)
+		addMenuProvider(PrivateSpaceMenuProvider(this, viewBinding.searchBar))
 		communitySettings.observeEnabled().onEach { enabled ->
 			if (isCommunityEnabled != enabled) {
 				isCommunityEnabled = enabled

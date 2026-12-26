@@ -40,6 +40,7 @@ import org.koitharu.kotatsu.core.util.ext.buildContentValues
 import org.koitharu.kotatsu.core.util.ext.map
 import org.koitharu.kotatsu.core.util.ext.mapToSet
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.privatespace.domain.PrivateSpace
 import org.koitharu.kotatsu.sync.data.SyncAuthApi
 import org.koitharu.kotatsu.sync.data.SyncAuthenticator
 import org.koitharu.kotatsu.sync.data.SyncInterceptor
@@ -79,7 +80,15 @@ class SyncHelper @AssistedInject constructor(
 	@Assisted private val account: Account,
 	@Assisted private val provider: ContentProviderClient,
 	private val settings: SyncSettings,
+	private val privateSpace: PrivateSpace,
 ) {
+
+	/**
+	 * The titles of the private space, read again at the start of each sync. They stay on this device: they are not
+	 * sent, and what the server has of them is not taken, so that a title moved into the space keeps what it has here.
+	 */
+	@Volatile
+	private var privateIds: Set<Long> = emptySet()
 
 	private val json = Json {
 		encodeDefaults = true
@@ -102,6 +111,7 @@ class SyncHelper @AssistedInject constructor(
 	fun syncFavourites(stats: SyncStats) {
 		// Before anything is read: whatever changes here from now on is newer than what comes back
 		val startedAt = System.currentTimeMillis()
+		privateIds = privateSpace.findIdsBlocking()
 		fetchFavourites()?.let { stats.numUpdates += takeNewer(it, startedAt) }
 		val payload = json.encodeToString(
 			SyncDto(
@@ -139,6 +149,7 @@ class SyncHelper @AssistedInject constructor(
 	fun syncHistory(stats: SyncStats) {
 		// Before anything is read: whatever changes here from now on is newer than what comes back
 		val startedAt = System.currentTimeMillis()
+		privateIds = privateSpace.findIdsBlocking()
 		val payload = json.encodeToString(
 			SyncDto(
 				history = getHistory(),
@@ -213,6 +224,7 @@ class SyncHelper @AssistedInject constructor(
 		remote.favourites?.let { favourites ->
 			val local = getTimes(TABLE_FAVOURITES, "manga_id", "category_id")
 			val newer = favourites.filter { remoteRow ->
+				if (remoteRow.mangaId in privateIds) return@filter false
 				val times = local[RowKey(remoteRow.mangaId, remoteRow.categoryId.toLong())] ?: return@filter false
 				isRemoteCopyNewer(times.createdAt, times.deletedAt, remoteRow.createdAt, remoteRow.deletedAt)
 			}
@@ -269,7 +281,7 @@ class SyncHelper @AssistedInject constructor(
 	private fun upsertHistory(history: List<HistorySyncDto>, startedAt: Long): Array<ContentProviderResult> {
 		val uri = uri(authorityHistory, TABLE_HISTORY).unchangedSince(startedAt)
 		val operations = ArrayList<ContentProviderOperation>()
-		history.mapTo(operations) {
+		history.filterNot { it.mangaId in privateIds }.mapTo(operations) {
 			operations.addAll(upsertManga(it.manga, authorityHistory))
 			ContentProviderOperation.newInsert(uri)
 				.withValues(it.toContentValues())
@@ -292,7 +304,7 @@ class SyncHelper @AssistedInject constructor(
 	private fun upsertFavourites(favourites: List<FavouriteSyncDto>, startedAt: Long): Array<ContentProviderResult> {
 		val uri = uri(authorityFavourites, TABLE_FAVOURITES).unchangedSince(startedAt)
 		val operations = ArrayList<ContentProviderOperation>()
-		favourites.mapTo(operations) {
+		favourites.filterNot { it.mangaId in privateIds }.mapTo(operations) {
 			operations.addAll(upsertManga(it.manga, authorityFavourites))
 			ContentProviderOperation.newInsert(uri)
 				.withValues(it.toContentValues())
@@ -331,7 +343,9 @@ class SyncHelper @AssistedInject constructor(
 			if (cursor.moveToFirst()) {
 				do {
 					val mangaId = cursor.getLong(cursor.getColumnIndexOrThrow("manga_id"))
-					result.add(HistorySyncDto(cursor, getManga(authorityHistory, mangaId)))
+					if (mangaId !in privateIds) {
+						result.add(HistorySyncDto(cursor, getManga(authorityHistory, mangaId)))
+					}
 				} while (cursor.moveToNext())
 			}
 			result
@@ -340,9 +354,9 @@ class SyncHelper @AssistedInject constructor(
 
 	private fun getFavourites(): List<FavouriteSyncDto> {
 		return provider.query(authorityFavourites, TABLE_FAVOURITES).map { cursor ->
-			val manga = getManga(authorityFavourites, cursor.getLong(cursor.getColumnIndexOrThrow("manga_id")))
-			FavouriteSyncDto(cursor, manga)
-		}
+			val mangaId = cursor.getLong(cursor.getColumnIndexOrThrow("manga_id"))
+			if (mangaId in privateIds) null else FavouriteSyncDto(cursor, getManga(authorityFavourites, mangaId))
+		}.filterNotNull()
 	}
 
 	private fun getFavouriteCategories(): List<FavouriteCategorySyncDto> =

@@ -4,6 +4,7 @@ import android.database.SQLException
 import androidx.room.withTransaction
 import dagger.Reusable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import org.koitharu.kotatsu.bookmarks.data.BookmarkEntity
 import org.koitharu.kotatsu.bookmarks.data.toBookmark
@@ -17,11 +18,13 @@ import org.koitharu.kotatsu.core.ui.util.ReversibleHandle
 import org.koitharu.kotatsu.core.util.ext.mapItems
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.privatespace.domain.PrivateSpace
 import javax.inject.Inject
 
 @Reusable
 class BookmarksRepository @Inject constructor(
 	private val db: MangaDatabase,
+	private val privateSpace: PrivateSpace,
 ) {
 
 	fun observeBookmark(manga: Manga, chapterId: Long, page: Int): Flow<Bookmark?> {
@@ -33,9 +36,12 @@ class BookmarksRepository @Inject constructor(
 	}
 
 	fun observeBookmarks(): Flow<Map<Manga, List<Bookmark>>> {
-		return db.getBookmarksDao().observe().map { map ->
+		return combine(db.getBookmarksDao().observe(), privateSpace.libraryScope) { map, scope ->
 			val res = LinkedHashMap<Manga, List<Bookmark>>(map.size)
 			for ((k, v) in map) {
+				if (!scope.accepts(k.manga.id)) {
+					continue
+				}
 				val manga = k.toManga()
 				res[manga] = v.toBookmarks(manga)
 			}
@@ -44,6 +50,7 @@ class BookmarksRepository @Inject constructor(
 	}
 
 	suspend fun addBookmark(bookmark: Bookmark) {
+		privateSpace.onAddedToLibrary(bookmark.manga.id)
 		db.withTransaction {
 			val tags = bookmark.manga.tags.toEntities()
 			db.getTagsDao().upsert(tags)

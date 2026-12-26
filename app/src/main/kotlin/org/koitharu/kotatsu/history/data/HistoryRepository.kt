@@ -6,6 +6,8 @@ import dagger.Reusable
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.db.entity.MangaState
@@ -39,6 +41,7 @@ import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.almostEquals
 import org.koitharu.kotatsu.parsers.util.findById
 import org.koitharu.kotatsu.parsers.util.levenshteinDistance
+import org.koitharu.kotatsu.privatespace.domain.PrivateSpace
 import org.koitharu.kotatsu.scrobbling.common.domain.AutoTrackUseCase
 import org.koitharu.kotatsu.scrobbling.common.domain.Scrobbler
 import org.koitharu.kotatsu.scrobbling.common.domain.tryScrobble
@@ -60,15 +63,35 @@ class HistoryRepository @Inject constructor(
 	private val newChaptersUseCaseProvider: Provider<CheckNewChaptersUseCase>,
 	private val autoTrackUseCaseProvider: Provider<AutoTrackUseCase>,
 	@ApplicationContext private val context: Context,
+	private val privateSpace: PrivateSpace,
 ) {
 
-	suspend fun getList(offset: Int, limit: Int): List<Manga> {
-		val entities = db.getHistoryDao().findAll(offset, limit)
+	/** @param outside for what is seen outside the app, which never shows the private space */
+	suspend fun getList(offset: Int, limit: Int, outside: Boolean = false): List<Manga> {
+		val entities = findAllInScope(offset, limit, outside)
 		return entities.map { it.toManga() }
 	}
 
+	/** Outside the private space, as what it is used for is worked out in the background. */
 	suspend fun getListWithProgress(offset: Int, limit: Int): List<MangaWithHistory> {
-		return db.getHistoryDao().findAll(offset, limit).map { MangaWithHistory(it.toManga(), it.history.toMangaHistory()) }
+		return findAllInScope(offset, limit, outside = true).map { MangaWithHistory(it.toManga(), it.history.toMangaHistory()) }
+	}
+
+	private suspend fun findAllInScope(offset: Int, limit: Int, outside: Boolean): List<HistoryWithManga> {
+		val scope = if (outside) privateSpace.currentOutsideScope() else privateSpace.currentScope()
+		if (scope.isUnrestricted) {
+			return db.getHistoryDao().findAll(offset, limit)
+		}
+		val max = if (limit == Int.MAX_VALUE) 0 else offset + limit
+		return db.getHistoryDao().observeAll(ListSortOrder.LAST_READ, setOf(scope), max).first().drop(offset)
+	}
+
+	private fun observeAllInScope(limit: Int) = privateSpace.libraryScope.flatMapLatest { scope ->
+		if (scope.isUnrestricted) {
+			if (limit > 0) db.getHistoryDao().observeAll(limit) else db.getHistoryDao().observeAll()
+		} else {
+			db.getHistoryDao().observeAll(ListSortOrder.LAST_READ, setOf(scope), limit)
+		}
 	}
 
 	suspend fun search(query: String, kind: SearchKind, limit: Int): List<Manga> {
@@ -81,29 +104,30 @@ class HistoryRepository @Inject constructor(
 			SearchKind.AUTHOR -> dao.searchByAuthor(q, limit)
 			SearchKind.TAG -> dao.searchByTag(q, limit)
 		}
-		return entities.toMangaList()
+		val scope = privateSpace.currentScope()
+		return entities.filter { scope.accepts(it.manga.id) }.toMangaList()
 	}
 
 	suspend fun getLastOrNull(): Manga? {
-		val entity = db.getHistoryDao().findAll(0, 1).firstOrNull() ?: return null
+		val entity = findAllInScope(0, 1, outside = false).firstOrNull() ?: return null
 		return entity.toManga()
 	}
 
 	fun observeLast(): Flow<Manga?> {
-		return db.getHistoryDao().observeAll(1).map {
+		return observeAllInScope(1).map {
 			val first = it.firstOrNull()
 			first?.toManga()
 		}
 	}
 
 	fun observeAll(): Flow<List<Manga>> {
-		return db.getHistoryDao().observeAll().mapItems {
+		return observeAllInScope(0).mapItems {
 			it.toManga()
 		}
 	}
 
 	fun observeAll(limit: Int): Flow<List<Manga>> {
-		return db.getHistoryDao().observeAll(limit).mapItems {
+		return observeAllInScope(limit).mapItems {
 			it.toManga()
 		}
 	}
@@ -113,6 +137,15 @@ class HistoryRepository @Inject constructor(
 		filterOptions: Set<ListFilterOption>,
 		limit: Int,
 		searchQuery: String = "",
+	): Flow<List<MangaWithHistory>> = privateSpace.libraryScope.flatMapLatest { scope ->
+		observeAllWithHistoryImpl(order, filterOptions + scope, limit, searchQuery)
+	}
+
+	private fun observeAllWithHistoryImpl(
+		order: ListSortOrder,
+		filterOptions: Set<ListFilterOption>,
+		limit: Int,
+		searchQuery: String,
 	): Flow<List<MangaWithHistory>> {
 		if (ListFilterOption.Downloaded in filterOptions) {
 			// The on-device observer reads the filesystem index rather than the history table, so it
@@ -147,6 +180,7 @@ class HistoryRepository @Inject constructor(
 			?.let { chapters -> mangaRepository.findCachedChapter(manga.id, chapterId)?.let(chapters::findSameChapter) }
 			?.id ?: chapterId
 		HistoryWriteLog.write(manga, currentChapterId, page, percent, force, db.getHistoryDao().find(manga.id) == null)
+		privateSpace.onAddedToLibrary(manga.id)
 		db.withTransaction {
 			mangaRepository.storeManga(manga, replaceExisting = true)
 			val branch = manga.chapters?.findById(currentChapterId)?.branch
