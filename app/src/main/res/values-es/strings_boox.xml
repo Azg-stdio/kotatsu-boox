@@ -21,6 +21,10 @@
 	<string name="eink_contrast_bright">Claro, para páginas oscuras</string>
 	<string name="webtoon_cut_at_gaps">No cortar las viñetas de los webtoons</string>
 	<string name="webtoon_cut_at_gaps_summary">Al pasar de pantalla se detiene en un espacio entre viñetas, para no cortar los globos de texto. Si no hay ninguno, una marca a los lados indica dónde terminaba la pantalla anterior.</string>
+	<string name="webtoon_variable_zoom">Ajustar cada pantalla de un webtoon a las viñetas</string>
+	<string name="webtoon_variable_zoom_summary">Cada pantalla se muestra con el ancho con el que empieza y termina entre dos viñetas, desde todo el ancho hasta la mitad</string>
+	<string name="bigger_writing">Letra más grande</string>
+	<string name="bigger_writing_summary">Solo para este título, si su letra es demasiado pequeña. Hacen falta más pantallas y los dibujos pueden perder los lados.</string>
 	<string name="eink_defaults">Restaurar los ajustes de tinta electrónica</string>
 	<string name="eink_defaults_summary">El tema, el contraste, los márgenes, el zoom de los webtoons, el paso de página y la pantalla principal vuelven a estar como al instalar la aplicación</string>
 	<string name="eink_defaults_applied">Ajustes de tinta electrónica restaurados</string>

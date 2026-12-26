@@ -22,15 +22,18 @@ import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.ReaderAnimation
 import org.koitharu.kotatsu.core.prefs.ReaderMode
 import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
 import org.koitharu.kotatsu.core.util.ext.consume
 import org.koitharu.kotatsu.core.util.ext.findParentCallback
+import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.setValueRounded
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.core.util.progress.IntPercentLabelFormatter
 import org.koitharu.kotatsu.databinding.SheetReaderConfigBinding
+import org.koitharu.kotatsu.reader.data.BiggerWritingStorage
 import org.koitharu.kotatsu.reader.domain.PageLoader
 import org.koitharu.kotatsu.reader.ui.ReaderViewModel
 import org.koitharu.kotatsu.reader.ui.ScreenOrientationHelper
@@ -60,6 +63,9 @@ class ReaderConfigSheet :
 
     @Inject
     lateinit var settings: AppSettings
+
+    @Inject
+    lateinit var biggerWriting: BiggerWritingStorage
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -98,6 +104,8 @@ class ReaderConfigSheet :
         binding.sliderDoubleSensitivity.setValueRounded(settings.readerDoublePagesSensitivity * 100f)
         binding.sliderDoubleSensitivity.setLabelFormatter(IntPercentLabelFormatter(binding.root.context))
         binding.adjustSensitivitySlider(withAnimation = false)
+        binding.switchBiggerWriting.isChecked = viewModel.getMangaOrNull()?.let { biggerWriting.isEnabledFor(it.id) } == true
+        binding.showBiggerWriting()
 
         binding.checkableGroup.addOnButtonCheckedListener(this)
         binding.buttonSavePage.setOnClickListener(this)
@@ -107,6 +115,7 @@ class ReaderConfigSheet :
         binding.buttonColorFilter.setOnClickListener(this)
         binding.buttonScrollTimer.setOnClickListener(this)
         binding.buttonBookmark.setOnClickListener(this)
+        binding.switchBiggerWriting.setOnCheckedChangeListener(this)
         binding.switchDoubleReader.setOnCheckedChangeListener(this)
         binding.switchDoubleFoldable.setOnCheckedChangeListener(this)
         binding.switchDoubleCoverPage.setOnCheckedChangeListener(this)
@@ -183,6 +192,10 @@ class ReaderConfigSheet :
                 orientationHelper.isLocked = isChecked
             }
 
+            R.id.switch_bigger_writing -> {
+                viewModel.getMangaOrNull()?.let { biggerWriting.setEnabledFor(it.id, isChecked) }
+            }
+
             R.id.switch_double_reader -> {
                 settings.isReaderDoubleOnLandscape = isChecked
                 viewBinding?.adjustSensitivitySlider(withAnimation = true)
@@ -231,6 +244,15 @@ class ReaderConfigSheet :
         }
         findParentCallback(Callback::class.java)?.onReaderModeChanged(newMode) ?: return
         mode = newMode
+        viewBinding?.showBiggerWriting()
+    }
+
+    /** It takes cutting off what is beside the writing, which only works when a strip is turned a screen at a time. */
+    private fun SheetReaderConfigBinding.showBiggerWriting() {
+        val isShown = mode == ReaderMode.WEBTOON && settings.isWebtoonCutAtGaps &&
+            !(root.context.isAnimationsEnabled && settings.readerAnimation != ReaderAnimation.NONE)
+        switchBiggerWriting.isVisible = isShown
+        textBiggerWriting.isVisible = isShown
     }
 
     private fun observeScreenOrientation() {

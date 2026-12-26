@@ -23,6 +23,10 @@
 	<string name="eink_contrast_bright">Bright, for dark pages</string>
 	<string name="webtoon_cut_at_gaps">Keep webtoon panels whole</string>
 	<string name="webtoon_cut_at_gaps_summary">Turning a screen stops at a gap between panels, so speech bubbles are not cut. If there is no gap, a mark at both sides shows where the last screen ended.</string>
+	<string name="webtoon_variable_zoom">Fit webtoon screens to the panels</string>
+	<string name="webtoon_variable_zoom_summary">Each screen gets the width at which it starts and ends between two panels, from the whole width of the screen to half of it</string>
+	<string name="bigger_writing">Bigger writing</string>
+	<string name="bigger_writing_summary">Only for this title, if its writing is too small. Takes more screens, and pictures can lose their sides.</string>
 	<string name="eink_defaults">Restore the e-ink settings</string>
 	<string name="eink_defaults_summary">Theme, contrast, margins, webtoon zoom, page turning and main screen go back to how this app came</string>
 	<string name="eink_defaults_applied">E-ink settings restored</string>

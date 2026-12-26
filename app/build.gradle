@@ -54,8 +54,8 @@ android {
 		applicationId 'io.github.kotatsu.boox'
 		minSdk = 23
 		targetSdk = 37
-		versionCode = 2056
-        versionName = '9.9.2-boox3'
+		versionCode = 2057
+        versionName = '9.9.2-boox4'
 		generatedDensities = []
 		ndk {
 			// ARM only. x86 and x86_64 devices - Intel Chromebooks, emulators, BlueStacks - run these

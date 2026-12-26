@@ -106,11 +106,11 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 			consumed[0] = 0
 			consumed[1] = consumedY
 		}
-		if (dy != 0) {
+		if (dy != 0 && !isBeingPlaced) {
 			notifyScrollChanged(dy)
 			screenTurner?.onScrolled()
 			if (!isPaceReportingSuppressed) {
-				paceListener?.onPaceScroll(dy, width, height)
+				paceListener?.onPaceScroll(dy, width, heightOnScreen)
 			}
 		}
 		return consumedY != 0 || dy == 0
@@ -124,7 +124,22 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 
 	var paceListener: OnPaceScrollListener? = null
 
-	var screenTurner: WebtoonScreenTurner? = null
+	var screenTurner: StripTurner? = null
+
+	/** Set while [WebtoonScreenFitter] looks for a place for the screen. None of that is reading: see [onPlaced]. */
+	var isBeingPlaced = false
+
+	/** How much of the list is on the screen, from its top on, as it can be laid out taller than that. */
+	var heightOnScreen = 0
+		get() = if (field in 1 until height) field else height
+
+	/** To be called once the list [isBeingPlaced] no more, [dy] pixels from where it was. */
+	fun onPlaced(dy: Int) {
+		notifyScrollChanged(dy)
+		if (dy != 0) {
+			paceListener?.onPaceScroll(dy, width, heightOnScreen)
+		}
+	}
 
 	/** Set while the scaling frame moves the list to keep a zoomed view in place: that is not reading. */
 	var isPaceReportingSuppressed = false
@@ -284,7 +299,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 				lastPos = NO_POSITION
 				return
 			}
-			val rvHeight = rv.height
+			val rvHeight = rv.heightOnScreen
 			var newFirstPos = NO_POSITION
 			for (i in 0 until count) {
 				val child = rv.getChildAt(i)
@@ -450,7 +465,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 				return false
 			}
 			val child = getChildAt(childCount - 1) as? WebtoonFrameLayout ?: return false
-			if (child.bottom > height) {
+			if (child.bottom > heightOnScreen) {
 				return false
 			}
 			val ssiv = child.target

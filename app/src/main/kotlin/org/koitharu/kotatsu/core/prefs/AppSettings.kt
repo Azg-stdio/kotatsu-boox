@@ -281,6 +281,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		putEnumValue(KEY_READER_ANIMATION, ReaderAnimation.NONE)
 		putBoolean(KEY_READER_VOLUME_BUTTONS, true)
 		putBoolean(KEY_WEBTOON_CUT_AT_GAPS, true)
+		putBoolean(KEY_WEBTOON_VARIABLE_ZOOM, true)
 		// About as wide as on a phone, which strips are drawn for, so that more whole panels fit on a screen
 		putInt(KEY_WEBTOON_ZOOM_OUT, EINK_WEBTOON_ZOOM_OUT)
 		// Not for webtoons: cropped one by one, the pieces of a strip would come out in different widths
@@ -311,6 +312,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	/** Whether turning a screen of a webtoon ends it at a gap between two panels, rather than wherever the screen ends. */
 	val isWebtoonCutAtGaps: Boolean
 		get() = prefs.getBoolean(KEY_WEBTOON_CUT_AT_GAPS, true)
+
+	/** Whether each of those screens gets the width at which it starts and ends between two panels. */
+	val isWebtoonZoomVariable: Boolean
+		get() = prefs.getBoolean(KEY_WEBTOON_VARIABLE_ZOOM, true)
 
 	val isEInkFlashEnabled: Boolean
 		get() = prefs.getBoolean(KEY_EINK_FLASH, false)
@@ -1113,6 +1118,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			KEY_EINK_FLASH_EVERY,
 			KEY_EINK_FLASH_COLOR,
 			KEY_WEBTOON_CUT_AT_GAPS,
+			KEY_WEBTOON_VARIABLE_ZOOM,
 			KEY_WEBTOON_ZOOM_OUT,
 		)
 
@@ -1260,6 +1266,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_FAVORITES_ORDER = "fav_order"
 		const val KEY_WEBTOON_GAPS = "webtoon_gaps"
 		const val KEY_WEBTOON_CUT_AT_GAPS = "webtoon_cut_at_gaps"
+		const val KEY_WEBTOON_VARIABLE_ZOOM = "webtoon_variable_zoom"
 		const val KEY_WEBTOON_ZOOM = "webtoon_zoom"
 		const val KEY_WEBTOON_ZOOM_OUT = "webtoon_zoom_out"
 		const val KEY_WEBTOON_PULL_GESTURE = "webtoon_pull_gesture"

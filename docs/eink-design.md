@@ -50,8 +50,11 @@ takes the page keys, and the volume keys too if those are set to turn pages, whi
 It only knows `RecyclerView`, `NestedScrollView` and `ScrollView`. A list made with Compose does not turn.
 
 The strip of a webtoon has its own: `WebtoonScreenTurner` ends each screen at a gap between two panels and covers what is
-after it, which comes next. `StripScreen` looks for that gap in a small copy of the screen. Both only work with animations
-off. A strip jumps and does not glide, as each step of the movement would leave a ghost.
+after it, which comes next. `StripScreen` looks for that gap in a small copy of the screen. `WebtoonScreenFitter` is used
+instead of it when the width can change from screen to screen: `StripPlanner` chooses the ends and widths of several screens
+at once, and the strip is laid out two screens tall to see that far. Turning only moves and scales it, so that the Boox draws
+once. Code that asks for the height of the strip mostly wants `heightOnScreen`. All of this only works with animations off. A
+strip jumps and does not glide, as each step of the movement would leave a ghost.
 
 ## What the Boox does to an app
 

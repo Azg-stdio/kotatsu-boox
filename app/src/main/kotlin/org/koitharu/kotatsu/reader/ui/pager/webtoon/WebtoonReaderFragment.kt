@@ -13,19 +13,23 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.os.NetworkState
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.list.lifecycle.RecyclerViewLifecycleDispatcher
 import org.koitharu.kotatsu.core.util.ext.firstVisibleItemPosition
 import org.koitharu.kotatsu.core.util.ext.isLowRamDevice
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.removeItemDecoration
 import org.koitharu.kotatsu.databinding.FragmentReaderWebtoonBinding
+import org.koitharu.kotatsu.reader.data.BiggerWritingStorage
 import org.koitharu.kotatsu.reader.domain.PageLoader
+import org.koitharu.kotatsu.reader.domain.StripPlanner
 import org.koitharu.kotatsu.reader.domain.indexOfPosition
 import org.koitharu.kotatsu.reader.ui.ReaderActivity
 import org.koitharu.kotatsu.reader.ui.ReaderState
@@ -50,6 +54,9 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 
 	@Inject
 	lateinit var settings: AppSettings
+
+	@Inject
+	lateinit var biggerWriting: BiggerWritingStorage
 
 	private val scrollInterpolator = DecelerateInterpolator()
 
@@ -87,9 +94,14 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 				)
 			}
 			setOnPullGestureListener(this@WebtoonReaderFragment)
-			screenTurner = WebtoonScreenTurner(this) { canTurnScreens(binding) }.also {
-				addItemDecoration(it)
-			}
+			val turner = WebtoonScreenTurner(this) { canTurnScreens() && binding.frame.zoom <= 1f }
+			addItemDecoration(turner)
+			val fitter = WebtoonScreenFitter(binding.frame, this, turner, ::findZoomLimits, ::getDefaultZoom)
+			screenTurner = fitter
+			combine(
+				settings.observeAsFlow(AppSettings.KEY_WEBTOON_VARIABLE_ZOOM) { isWebtoonZoomVariable },
+				biggerWriting.observe(),
+			) { _, _ -> }.observe(viewLifecycleOwner) { fitter.refit() }
 			val paceTracker = (activity as? ReadingPaceHost)?.paceTracker
 			paceListener = WebtoonRecyclerView.OnPaceScrollListener { dy, width, height ->
 				val tracker = paceTracker ?: return@OnPaceScrollListener
@@ -103,7 +115,9 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 			binding.frame.isZoomEnable = it
 		}
 		viewModel.defaultWebtoonZoomOut.take(1).observe(viewLifecycleOwner) {
-			binding.frame.zoom = 1f - it
+			if (!binding.frame.isFitted) {
+				binding.frame.zoom = 1f - it
+			}
 		}
 		viewModel.isWebtoonGapsEnabled.observe(viewLifecycleOwner) {
 			val rv = binding.recyclerView
@@ -134,7 +148,7 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 		val rv = viewBinding?.recyclerView ?: return false
 		for (i in 0 until rv.childCount) {
 			val frame = rv.getChildAt(i) as? WebtoonFrameLayout ?: continue
-			if (frame.bottom > 0 && frame.top < rv.height && !frame.target.isReady) {
+			if (frame.bottom > 0 && frame.top < rv.heightOnScreen && !frame.target.isReady) {
 				return true
 			}
 		}
@@ -146,6 +160,7 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 			it.recyclerView.paceListener = null
 			it.recyclerView.screenTurner = null
 			it.frame.onScalingChanged = null
+			it.frame.onFitInterrupted = null
 		}
 		(activity as? ReadingPaceHost)?.paceTracker?.setScaling(false)
 		recyclerLifecycleDispatcher = null
@@ -200,6 +215,7 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 					post {
 						(findViewHolderForAdapterPosition(position) as? WebtoonHolder)
 							?.restoreScroll(pendingState.scroll)
+						screenTurner?.onJumped()
 					}
 				}
 				viewModel.onCurrentPageChanged(position, position)
@@ -235,13 +251,20 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 	}
 
 	/** An animation shows where the strip goes, so it needs no gaps. Zoomed in, only a part of the screen can be seen. */
-	private fun canTurnScreens(binding: FragmentReaderWebtoonBinding) =
-		settings.isWebtoonCutAtGaps && !isAnimationEnabled() && binding.frame.zoom <= 1f
+	private fun canTurnScreens() = settings.isWebtoonCutAtGaps && !isAnimationEnabled()
+
+	private fun findZoomLimits(): StripPlanner.Limits? = when {
+		!canTurnScreens() -> null
+		viewModel.getMangaOrNull()?.id?.let(biggerWriting::isEnabledFor) == true -> StripPlanner.Limits.BIGGER_WRITING
+		settings.isWebtoonZoomVariable -> StripPlanner.Limits.WHOLE_WIDTH
+		else -> null
+	}
+
+	private fun getDefaultZoom() = if (settings.isWebtoonZoomEnabled) 1f - settings.defaultWebtoonZoomOut else 1f
 
 	override fun switchPageBy(delta: Int) {
 		val turner = requireViewBinding().recyclerView.screenTurner
-		if (turner != null && delta.absoluteValue == 1 && canTurnScreens(requireViewBinding())) {
-			turner.turn(isForward = delta > 0)
+		if (turner != null && delta.absoluteValue == 1 && turner.turn(isForward = delta > 0)) {
 			return
 		}
 		// Zoomed in, only a part of the height is on the screen, and the rest would be skipped
@@ -257,6 +280,7 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 
 	override fun switchPageTo(position: Int, smooth: Boolean) {
 		requireViewBinding().recyclerView.firstVisibleItemPosition = position
+		requireViewBinding().recyclerView.screenTurner?.onJumped()
 	}
 
 	override fun scrollBy(delta: Int, smooth: Boolean): Boolean {
@@ -309,9 +333,9 @@ class WebtoonReaderFragment : BaseReaderFragment<FragmentReaderWebtoonBinding>()
 		}
 	}
 
-	private fun RecyclerView.findCurrentPagePosition(): Int {
+	private fun WebtoonRecyclerView.findCurrentPagePosition(): Int {
 		val centerX = width / 2f
-		val centerY = height - resources.getDimension(R.dimen.webtoon_pages_gap)
+		val centerY = heightOnScreen - resources.getDimension(R.dimen.webtoon_pages_gap)
 		if (centerY <= 0) {
 			return RecyclerView.NO_POSITION
 		}

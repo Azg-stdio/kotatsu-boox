@@ -11,6 +11,7 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.CompoundButton
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
@@ -39,6 +40,7 @@ import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.ReaderIntent
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.ReaderMode
 import org.koitharu.kotatsu.core.ui.BaseActivityEntryPoint
 import org.koitharu.kotatsu.core.ui.dialog.BigButtonsAlertDialog
 import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
@@ -61,8 +63,10 @@ import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.local.data.input.LocalMangaParser
 import org.koitharu.kotatsu.main.ui.MainActivity
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.reader.data.BiggerWritingStorage
 import org.koitharu.kotatsu.reader.ui.ReaderActivity
 import org.koitharu.kotatsu.reader.ui.ReaderViewModel
+import org.koitharu.kotatsu.reader.ui.config.ReaderConfigSheet
 import org.koitharu.kotatsu.reader.ui.pager.webtoon.WebtoonRecyclerView
 import org.koitharu.kotatsu.search.ui.suggestion.adapter.SearchSuggestionAdapter
 import org.koitharu.kotatsu.search.ui.suggestion.model.SearchSuggestionItem
@@ -405,11 +409,36 @@ class ScreensTest {
 				strip.isFocusable = true
 				strip.requestFocus()
 				val start = strip.computeVerticalScrollOffset()
+				val height = strip.height
 				activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PAGE_DOWN))
 				activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_PAGE_DOWN))
 				assertEquals("not an animation", RecyclerView.SCROLL_STATE_IDLE, strip.scrollState)
 				// A part of the last screen stays, to go on reading from
-				assertEquals(strip.height * 9 / 10, strip.computeVerticalScrollOffset() - start)
+				assertEquals(height * 9 / 10, strip.computeVerticalScrollOffset() - start)
+			}
+		}
+	}
+
+	@Test
+	fun `bigger writing is chosen for one webtoon`() {
+		read(comic(pages = 3, width = 800, height = 8000)) { scenario ->
+			scenario.onActivity { it.router.showReaderConfigSheet(ReaderMode.WEBTOON) }
+			settle()
+			scenario.onActivity { activity ->
+				val sheet = activity.supportFragmentManager.fragments.filterIsInstance<ReaderConfigSheet>().single()
+				assertLooksRight(checkNotNull(sheet.dialog?.window).decorView, "reader_options")
+				val switch = sheet.requireView().findViewById<CompoundButton>(R.id.switch_bigger_writing)
+				assertTrue(switch.isShown)
+				assertFalse(switch.isChecked)
+				val storage = BiggerWritingStorage(context)
+				val mangaId = checkNotNull(ViewModelProvider(activity)[ReaderViewModel::class.java].getMangaOrNull()).id
+				switch.performClick()
+				assertTrue(storage.isEnabledFor(mangaId))
+				assertFalse(storage.isEnabledFor(mangaId + 1))
+				switch.performClick()
+				assertFalse(storage.isEnabledFor(mangaId))
+				sheet.requireView().findViewById<View>(R.id.button_vertical).performClick()
+				assertFalse("only a webtoon is turned like that", switch.isShown)
 			}
 		}
 	}

@@ -25,6 +25,14 @@
 		android:title="@string/webtoon_cut_at_gaps" />
 
 	<SwitchPreferenceCompat
+		android:defaultValue="true"
+		android:dependency="webtoon_cut_at_gaps"
+		android:icon="@drawable/ic_size_large"
+		android:key="webtoon_variable_zoom"
+		android:summary="@string/webtoon_variable_zoom_summary"
+		android:title="@string/webtoon_variable_zoom" />
+
+	<SwitchPreferenceCompat
 		android:defaultValue="false"
 		android:icon="@drawable/ic_flash"
 		android:key="eink_flash"

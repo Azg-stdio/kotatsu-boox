@@ -177,7 +177,12 @@ class WebtoonHolder(
 		val rowToKeep = rowToKeepAtTop
 		rowToKeepAtTop = null
 		when {
-			restore != 0 -> binding.ssiv.scrollTo(restore)
+			restore != 0 -> {
+				binding.ssiv.scrollTo(restore)
+				// The rest of it once the page is as tall as its image
+				itemView.post { restoreScroll(restore) }
+			}
+
 			rowToKeep != null && recyclerView != null -> itemView.post {
 				// After the layout it is about to have, as the view's height is part of how far it can scroll
 				putRowAtTop(rowToKeep, recyclerView)
@@ -191,11 +196,17 @@ class WebtoonHolder(
 		recyclerView?.post { recyclerView.screenTurner?.onPageReady() }
 	}
 
-	fun getScrollY() = binding.ssiv.getScroll()
+	/** How much of the page is above the top of the list. A page that fits in the list does not scroll inside itself. */
+	fun getScrollY() = binding.ssiv.getScroll() + (-itemView.top).coerceAtLeast(0)
 
 	fun restoreScroll(scroll: Int) {
 		if (binding.ssiv.isReady) {
 			binding.ssiv.scrollTo(scroll)
+			// It may come from a wider screen, on which the page was longer
+			val rest = (scroll - getScrollY()).coerceAtMost(itemView.bottom)
+			if (rest > 0) {
+				(itemView.parent as? WebtoonRecyclerView)?.scrollBy(0, rest)
+			}
 		} else {
 			scrollToRestore = scroll
 		}

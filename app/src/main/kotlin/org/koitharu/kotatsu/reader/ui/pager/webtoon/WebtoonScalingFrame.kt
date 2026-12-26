@@ -60,10 +60,21 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 	/** Told when a zoom gesture or animation starts or ends: what moves then is not reading. */
 	var onScalingChanged: ((Boolean) -> Unit)? = null
 
+	/** Whether [fit] put the strip where it is. Its height and place are up to whoever called that until [release]. */
+	var isFitted = false
+		private set
+
+	/** Told when the reader is about to zoom or move a strip that [isFitted], to [release] it first. */
+	var onFitInterrupted: (() -> Unit)? = null
+
+	/** The row of the strip that is at the top of the screen, or less than 0 if the strip starts further down. */
+	val rowAtTop: Int
+		get() = findTargetChild().run { (-(translationY + pivotY * (1f - scaleY)) / scaleY).roundToInt() }
+
 	var isZoomEnable = false
 		set(value) {
 			field = value
-			if (scale != 1f) {
+			if (scale != 1f && !isFitted) {
 				scaleChild(1f, halfWidth, halfHeight)
 			}
 		}
@@ -72,6 +83,7 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 		get() = scale
 		set(value) {
 			if (value != scale) {
+				interruptFit()
 				scaleChild(alignSides(value), halfWidth, halfHeight)
 				onPostScale(invalidateLayout = true)
 			}
@@ -106,6 +118,7 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 			if (event.actionMasked == MotionEvent.ACTION_SCROLL) {
 				val withCtrl = event.metaState and KeyEvent.META_CTRL_MASK != 0
 				if (withCtrl) {
+					interruptFit()
 					val axisValue =
 						event.getAxisValue(MotionEvent.AXIS_VSCROLL) * ViewConfigurationCompat.getScaledVerticalScrollFactor(
 							ViewConfiguration.get(context), context,
@@ -166,10 +179,10 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 		super.onSizeChanged(w, h, oldw, oldh)
 		halfWidth = w / 2f
 		halfHeight = h / 2f
-		if (scale < 1f) {
+		if (scale < 1f && !isFitted) {
 			// Zoomed out before there was a size, or turned around: the strip has yet to be made as tall as the screen
 			post {
-				if (scale < 1f && scaleChild(alignSides(scale), halfWidth, halfHeight)) {
+				if (scale < 1f && !isFitted && scaleChild(alignSides(scale), halfWidth, halfHeight)) {
 					onPostScale(invalidateLayout = true)
 				}
 			}
@@ -184,8 +197,70 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 		smoothScaleTo(scale * 0.9f)
 	}
 
+	/** The height at which the strip fills the screen. */
+	fun stripHeightAt(zoom: Float) = if (zoom < 1f) (height / zoom).toInt() else height
+
+	/** Changes the height of the strip at once, to be able to look at it and to move it right after. */
+	fun layOutStrip(stripHeight: Int) {
+		val target = findTargetChild()
+		if (target.height == stripHeight) {
+			return
+		}
+		target.layoutParams.height = stripHeight
+		target.requestLayout()
+		target.relayoutChildren()
+		target.measure(
+			MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+			MeasureSpec.makeMeasureSpec(stripHeight, MeasureSpec.EXACTLY),
+		)
+		target.layout(0, 0, width, stripHeight)
+	}
+
+	/**
+	 * Shows the strip at a zoom of its own for this screen, however tall it is. See [WebtoonScreenFitter].
+	 *
+	 * @param column the one at the left side of the screen, if the strip is wider than that. If not, it is in the middle
+	 * @param row the one to put at the height [y] of the screen
+	 */
+	fun fit(newScale: Float, column: Int, row: Int, y: Int) {
+		animator?.cancel()
+		overScroller.forceFinished(true)
+		isFitted = true
+		val zoom = alignSides(newScale)
+		val left = if (zoom > 1f) (-column * zoom).coerceIn(width * (1f - zoom), 0f) else halfWidth * (1f - zoom)
+		val top = y - row * zoom
+		transformMatrix.setScale(zoom, zoom)
+		transformMatrix.postTranslate(left, top)
+		syncMatrixValues()
+		findTargetChild().run {
+			scaleX = zoom
+			scaleY = zoom
+			translationX = left - pivotX * (1f - zoom)
+			translationY = top - pivotY * (1f - zoom)
+			getHitRect(targetHitRect)
+		}
+	}
+
+	/** Undoes [fit]: the strip starts at the top of the screen again and can be moved and zoomed. */
+	fun release(newScale: Float) {
+		val left = matrixValues[Matrix.MTRANS_X]
+		isFitted = false
+		val zoom = alignSides(newScale)
+		transformMatrix.setScale(zoom, zoom)
+		transformMatrix.postTranslate(left, 0f)
+		syncMatrixValues()
+		// Keeps it within its bounds
+		scaleChild(zoom, halfWidth, halfHeight)
+	}
+
+	private fun interruptFit() {
+		if (isFitted) {
+			onFitInterrupted?.invoke()
+		}
+	}
+
 	/** Zoomed out, a side in the middle of a pixel would be a thin line down the screen, even over what is covered. */
-	private fun alignSides(newScale: Float) = if (newScale < 1f && halfWidth > 0f) {
+	fun alignSides(newScale: Float) = if (newScale < 1f && halfWidth > 0f) {
 		(halfWidth * newScale).roundToInt() / halfWidth
 	} else {
 		newScale
@@ -212,7 +287,7 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 			}
 		}
 
-		val newHeight = if (scale < 1f) (height / scale).toInt() else height
+		val newHeight = stripHeightAt(scale)
 		if (newHeight != targetChild.height) {
 			targetChild.layoutParams.height = newHeight
 			targetChild.requestLayout()
@@ -284,6 +359,7 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 	override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
 		animator?.cancel()
 		animator = null
+		interruptFit()
 		onScalingChanged?.invoke(true)
 		return true
 	}
@@ -307,6 +383,7 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 	}
 
 	private fun smoothScaleTo(target: Float) {
+		interruptFit()
 		val newScale = alignSides(target.coerceIn(MIN_SCALE, MAX_SCALE))
 		animator?.cancel()
 		animator = ValueAnimator.ofFloat(scale, newScale).apply {
@@ -334,12 +411,14 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 			distanceY: Float,
 		): Boolean {
 			if (scale <= 1f || scale.isNaN()) return false
+			interruptFit()
 			transformMatrix.postTranslate(-distanceX, -distanceY)
 			invalidateTarget()
 			return true
 		}
 
 		override fun onDoubleTap(e: MotionEvent): Boolean {
+			interruptFit()
 			val newScale = if (scale != 1f) 1f else MAX_SCALE * 0.8f
 			ValueAnimator.ofFloat(scale, newScale).run {
 				interpolator = AccelerateDecelerateInterpolator()

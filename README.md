@@ -29,8 +29,10 @@ e-reader and phone has.
 - Page buttons turn pages in the reader and move a whole screen in lists, menus and sheets
 - Manhwa and other long strips turn like pages: each screen ends at a gap between two panels, so speech bubbles are not
   cut. When a panel is taller than the screen, a mark at both sides shows where the last screen ended
-- Long strips are zoomed out by 30%, to about the width of a phone, so that more whole panels fit. Change it in the reader
-  settings
+- Each of those screens gets the width at which it starts and ends between two panels, from the whole screen down to half of
+  it. With that turned off in the e-ink settings, strips are zoomed out by 30%, to about the width of a phone
+- *Bigger writing*, in the options of the reader, is for a strip with letters too small to read. It is remembered for that
+  title. The page is made wider than the screen, and what is lost at the sides is never writing
 - Contrast presets for pages, and cropped margins (for pages, not for webtoons)
 - The optional flash that clears ghosting waits until the page has settled
 - Three tabs: history, favourites and sources
